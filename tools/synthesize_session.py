@@ -8,7 +8,7 @@ import re
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import urlparse
 from urllib.request import urlopen
 from datetime import date
 
@@ -186,6 +186,7 @@ def synthesize(
     episode_list = episodes or infer_episodes(plain)
 
     normalized = normalize_riffs(plain)
+    fence = "~" * max(3, 1 + max(map(len, re.findall(r"~+", text)), default=0))
     writer_yaml = "\n".join(f"  - {yaml_scalar(writer)}" for writer in writer_list)
     episode_yaml = "\n".join(f"  - {episode}" for episode in episode_list) if episode_list else " []"
     episode_text = " · ".join(f"`{episode}`" for episode in episode_list) if episode_list else "* (General / Lore)*"
@@ -207,6 +208,7 @@ def synthesize(
         f"{title}\n\n"
         f"## Raw Riffs & Ideas (No Filter!)\n\n"
         f"{normalized}\n\n"
+        f"## Original input\n\n{fence}\n{text}\n{fence}\n\n"
         f"## Synthesized Takeaways\n\n"
         f"- Review the raw notes above for keeper ideas.\n"
         f"- Promote confirmed cast, lore, episode beats, or canon forks to the relevant repository section.\n\n"
@@ -242,10 +244,9 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
-        raw, inferred_source = read_source(args.source)
-        source_label = args.source if args.source != "-" else "stdin"
-        if args.source != "-" and inferred_source and args.topic:
-            source_label = args.source
+        args.date = date.fromisoformat(args.date).isoformat()
+        raw, _ = read_source(args.source)
+        source_label = "stdin" if args.source == "-" else "imported notes"
         markdown = synthesize(
             raw,
             date_value=args.date,
@@ -265,8 +266,19 @@ def main() -> int:
                 title = args.topic or infer_title(plain, "Imported Writing Session")
                 output = ROOT / "sessions" / f"{args.date}-{slug(title)}.md"
             output.parent.mkdir(parents=True, exist_ok=True)
-            output.write_text(markdown, encoding="utf-8")
-            print(output.relative_to(ROOT))
+            base = output
+            counter = 1
+            while True:
+                try:
+                    with output.open("x", encoding="utf-8") as stream:
+                        stream.write(markdown)
+                    break
+                except FileExistsError:
+                    if args.output:
+                        raise
+                    counter += 1
+                    output = base.with_name(f"{base.stem}-{counter}.md")
+            print(output.relative_to(ROOT) if output.is_relative_to(ROOT) else output)
         else:
             sys.stdout.write(markdown)
         return 0

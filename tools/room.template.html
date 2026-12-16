@@ -292,7 +292,7 @@
     <textarea id="qr-body" placeholder="- What if Kuby's fake magic wand actually causes Ted to trip on the rug?&#10;- Dialogue beat..."></textarea>
   </div>
   <div class="hero-actions" style="margin-top:0.8rem">
-    <button class="btn btn-amber" id="qr-synthesize" type="button">Synthesize Markdown Format</button>
+    <button class="btn btn-amber" id="qr-synthesize" type="button">Preview organized notes</button>
     <button class="btn btn-primary" id="qr-github-file" type="button">Save as New Session on GitHub</button>
     <button class="btn btn-amber" id="qr-github-issue" type="button">Submit as GitHub Pitch Form</button>
     <button class="btn" id="qr-copy" type="button">Copy Markdown</button>
@@ -516,7 +516,13 @@ function buildSessionMarkdown(writer, topic, epCodes, body) {
 
 function synthesizeRawSession(raw) {
   if (!raw) return { topic: '', episodes: '', writers: [], body: '' };
-  let text = String(raw).replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
+  let text = String(raw);
+  if (/<(?:html|body|article|main|h[1-6]|p|div)\b[^>]*>/i.test(text)) {
+    const doc = new DOMParser().parseFromString(text, 'text/html');
+    doc.querySelectorAll('script,style').forEach(el => el.remove());
+    doc.querySelectorAll('br,p,div,li,h1,h2').forEach(el => el.after('\n'));
+    text = doc.body.textContent;
+  }
   text = text.replace(/\r\n/g, '\n').trim();
   const episodes = Array.from(new Set((text.match(/\bS\d{1,2}E\d{1,2}\b/gi) || []).map(e => e.toUpperCase()))).sort();
   const writers = [];
@@ -582,11 +588,13 @@ function saveToGitHubOrCopy(dirPath, filename, content) {
 document.getElementById('quick-riff-btn').onclick = () => openQuickModal();
 document.getElementById('modal-close').onclick = () => modal.close();
 document.getElementById('qr-synthesize').onclick = () => {
-  const result = synthesizeRawSession(document.getElementById('qr-body').value);
+  const input = document.getElementById('qr-body');
+  const result = synthesizeRawSession(input.value);
+  if (!input.value.trim() || !confirm('Apply this formatting? The original will be included below.\n\n' + result.body)) return;
   if (!document.getElementById('qr-topic').value.trim() && result.topic) document.getElementById('qr-topic').value = result.topic;
   if (!document.getElementById('qr-episodes').value.trim() && result.episodes) document.getElementById('qr-episodes').value = result.episodes;
   if (!document.getElementById('qr-writer').value.trim() && result.writers.length) document.getElementById('qr-writer').value = result.writers.join(', ');
-  document.getElementById('qr-body').value = result.body;
+  input.value = result.body + '\n\n## Original input\n\n' + input.value.split('\n').map(line => '    ' + line).join('\n');
   toast('Raw input synthesized into repository session format!');
 };
 document.getElementById('qr-github-file').onclick = () => {
@@ -1059,7 +1067,7 @@ function viewSessions() {
           <div class="field"><label for="s-eps">Episodes touched (e.g., S03E01, S03E07, S03E12)</label><input id="s-eps" type="text" placeholder="S03E01, S03E07"></div>
           <div class="field"><label for="s-body">Raw ideas &amp; dialogue bits</label><textarea id="s-body" placeholder="- Idea 1...&#10;- Idea 2..."></textarea></div>
           <div class="hero-actions">
-            <button class="btn btn-amber" id="s-synthesize" type="button">Synthesize Markdown Format</button>
+            <button class="btn btn-amber" id="s-synthesize" type="button">Preview organized notes</button>
             <button class="btn btn-primary" id="s-save-gh" type="button">Open Pre-filled in GitHub to Save</button>
             <button class="btn" id="s-copy" type="button">Copy Markdown</button>
             <button class="btn" id="s-dl" type="button">Download .md</button>
@@ -1107,11 +1115,13 @@ function viewSessions() {
   ['s-writer','s-title','s-eps','s-body'].forEach(id => { document.getElementById(id).oninput = updatePrev; });
   updatePrev();
   document.getElementById('s-synthesize').onclick = () => {
-    const result = synthesizeRawSession(document.getElementById('s-body').value);
+    const input = document.getElementById('s-body');
+  const result = synthesizeRawSession(input.value);
+  if (!input.value.trim() || !confirm('Apply this formatting? The original will be included below.\n\n' + result.body)) return;
     if (!document.getElementById('s-title').value.trim() && result.topic) document.getElementById('s-title').value = result.topic;
     if (!document.getElementById('s-eps').value.trim() && result.episodes) document.getElementById('s-eps').value = result.episodes;
     if (!document.getElementById('s-writer').value.trim() && result.writers.length) document.getElementById('s-writer').value = result.writers.join(', ');
-    document.getElementById('s-body').value = result.body;
+    input.value = result.body + '\n\n## Original input\n\n' + input.value.split('\n').map(line => '    ' + line).join('\n');
     updatePrev();
     toast('Raw input synthesized into session Markdown!');
   };

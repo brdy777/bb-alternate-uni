@@ -1,3 +1,5 @@
+import subprocess
+from unittest.mock import patch
 import tempfile
 import unittest
 from pathlib import Path
@@ -44,15 +46,24 @@ Maybe use this in S03E12."""
     def test_writes_explicit_output(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "session.md"
-            output.write_text(
-                synthesize_session.synthesize(
-                    "- Raw idea",
-                    date_value="2026-12-16",
-                    topic="Test Session",
-                ),
-                encoding="utf-8",
-            )
-            self.assertIn("Test Session", output.read_text(encoding="utf-8"))
+            command = [sys.executable, synthesize_session.__file__, "-", "--output", str(output)]
+            result = subprocess.run(command, input="first", text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            again = subprocess.run(command, input="second", text=True, capture_output=True)
+            self.assertNotEqual(again.returncode, 0)
+            self.assertIn("first", output.read_text(encoding="utf-8"))
+
+    def test_repeated_import_preserves_both_originals(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            argv = ["import", "-", "--write", "--topic", "Pilot", "--date", "2026-12-16"]
+            with patch.object(synthesize_session, "ROOT", root), patch.object(sys, "argv", argv):
+                for line in ["[6:45 AM]<Ged> idea", "second"]:
+                    with patch("sys.stdin.read", return_value=line):
+                        self.assertEqual(synthesize_session.main(), 0)
+            base = root / "sessions" / "2026-12-16-pilot.md"
+            self.assertIn("[6:45 AM]<Ged> idea", base.read_text(encoding="utf-8"))
+            self.assertIn("second", base.with_name("2026-12-16-pilot-2.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
