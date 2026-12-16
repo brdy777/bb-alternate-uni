@@ -37,7 +37,7 @@ flowchart LR
 
 - **Nothing is locked prematurely:** Competing casts (e.g., Verne Troyer vs. Dr. Phil vs. Howie Mandel as Hank) and competing endings (Garage Finale vs. Full 62-Episode Cut) live side-by-side cleanly while the room riffs.
 - **Funny rejected ideas never die:** When the room locks a choice in `decisions/`, losing variants are marked `alternate` instead of deleted — keeping them ready for bonus scenes or alternate cuts.
-- **Filling in the gaps is visible:** Every episode starts with `status: template` and explicit `- [ ]` gap checkboxes. The static **Writers' Room Hub** shows at a glance which episodes are still blank templates, which are actively riffing, and which gaps remain across all 5 seasons.
+- **Filling in the gaps is visible:** Every episode starts with `status: template` and explicit `- [ ]` gap checkboxes. The static **Writers' Room Hub** shows at a glance reference coverage, preliminary ideas and writing progress separately. Only outlined, drafting and locked episodes count as started. See [the current workflow](WRITING.md).
 
 ---
 

@@ -16,6 +16,7 @@ import unicodedata
 from contextlib import closing
 from pathlib import Path
 
+from writing import STARTED
 from import_wiki import COMMENT, DATABASE, HEADING, ROOT
 
 EPISODES_DIR = ROOT / "episodes"
@@ -731,7 +732,7 @@ def render_episode(
     ep_num = int(code[4:6])
     title = clean_title(info["title"])
     seed = SEEDED_RIFFS.get(ep_id)
-    status = "riffing" if seed else "template"
+    status = "template"
     airdate = wiki_meta.get("airdate", "")
 
     my_path = EPISODES_DIR / paths[ep_id]
@@ -819,12 +820,13 @@ def render_episode(
         f'title: "{frontmatter_title}"',
         f'airdate: "{airdate}"',
         f"status: {status}",
+        *(["ideas: preliminary"] if seed else []),
         f"wiki_revision: {info['revision_id']}",
         "---",
         "",
         f"# {code} · {title}",
         "",
-        f"> **Stage:** `{status}` *(template → riffing → outlined → drafting → locked)*",
+        f"> **Stage:** `{status}`{' · Preliminary ideas' if seed else ''} *(template → riffing → outlined → drafting → locked)*",
         "> **How to edit:** Drop rough ideas straight into any Act or the Scratchpad below. Nothing is final until we lock it in [`decisions/`](../../decisions/README.md)!",
         "",
         "## Original Breaking Bad Backbone",
@@ -951,15 +953,15 @@ def write_episodes_index(continuity: dict, paths: dict[str, Path]) -> None:
         "",
         "Every episode of *Breaking Bad* (`S01E01`–`S05E16`) has its own plain-Markdown writers' room sheet. Pick any episode below, click **✏️ Edit** on GitHub, and start slotting in parody beats, running gags, or rough scratchpad ideas!",
         "",
-        f"**Room progress:** `{counts.get('riffing', 0)}` riffing · `{counts.get('outlined', 0)}` outlined · `{counts.get('drafting', 0)}` drafting · `{counts.get('locked', 0)}` locked · `{counts.get('template', 0)}` blank templates ready for ideas *(62 total)*",
+        f"**Room progress:** {sum(counts.get(k, 0) for k in STARTED)}/62 started · `{counts.get('riffing', 0)}` riffing · `{counts.get('outlined', 0)}` outlined · `{counts.get('drafting', 0)}` drafting · `{counts.get('locked', 0)}` locked · `{counts.get('template', 0)}` unstarted sheets *(62 total)*",
         "",
-        "**Stage legend:** `template` (backbone only) → `riffing` (rough jokes slotted) → `outlined` (acts mapped) → `drafting` (Fountain script underway) → `locked` (final draft)",
+        "**Stage legend:** `template` (unstarted, may include preliminary ideas) → `riffing` (brainstorming) → `outlined` (writing starts here) → `drafting` (Fountain script underway) → `locked` (final draft)",
         "",
     ]
 
     for season in sorted(by_season):
         eps = by_season[season]
-        active = sum(1 for *_, st in eps if st != "template")
+        active = sum(1 for *_, st in eps if st in STARTED)
         lines.extend([
             f"## Season {season} ({active}/{len(eps)} started)",
             "",
@@ -979,13 +981,17 @@ def write_episodes_index(continuity: dict, paths: dict[str, Path]) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--force", action="store_true", help="Overwrite existing episode files")
+    parser.add_argument("--index-only", action="store_true", help="Refresh the board without touching sheets")
     args = parser.parse_args()
 
     continuity = json.loads(CONTINUITY_PATH.read_text(encoding="utf-8"))
-    cast_board = parse_casting_board()
-    wiki_meta = extract_wiki_episode_meta(continuity)
 
     paths = {ep_id: episode_relpath(ep_id, info["title"]) for ep_id, info in continuity.items()}
+    if args.index_only:
+        write_episodes_index(continuity, paths)
+        return
+    cast_board = parse_casting_board()
+    wiki_meta = extract_wiki_episode_meta(continuity)
     previous: dict[str, list[str]] = {ep_id: [] for ep_id in continuity}
     for ep_id, info in continuity.items():
         for later in info["follow_up"]:

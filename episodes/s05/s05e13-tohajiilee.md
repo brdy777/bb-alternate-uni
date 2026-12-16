@@ -5,13 +5,14 @@ season: 5
 episode: 13
 title: "To'hajiilee"
 airdate: "September 8, 2013"
-status: riffing
+status: template
+ideas: preliminary
 wiki_revision: 198045
 ---
 
 # S05E13 · To'hajiilee
 
-> **Stage:** `riffing` *(template → riffing → outlined → drafting → locked)*
+> **Stage:** `template` · Preliminary ideas *(template → riffing → outlined → drafting → locked)*
 > **How to edit:** Drop rough ideas straight into any Act or the Scratchpad below. Nothing is final until we lock it in [`decisions/`](../../decisions/README.md)!
 
 ## Original Breaking Bad Backbone

@@ -7,10 +7,9 @@ both locally and in GitHub Actions without needing wiki/local/.
 from __future__ import annotations
 
 import json
-import os
 import re
-import subprocess
 from collections import Counter
+from writing import STAGES, attach_writing
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -20,30 +19,13 @@ TEMPLATE = Path(__file__).with_name("room.template.html")
 DEFAULT_REPO_URL = "https://github.com/brdy777/bb-alternate-uni"
 DEFAULT_BRANCH = "main"
 
-VALID_EPISODE_STAGES = {"template", "riffing", "outlined", "drafting", "locked"}
+VALID_EPISODE_STAGES = STAGES
 VALID_DECISION_STATUSES = {"riffing", "proposed", "locked", "alternate"}
 EP_CODE_RE = re.compile(r"\bS\d\dE\d\d\b", re.IGNORECASE)
 
 
 def detect_repo_url() -> tuple[str, str]:
-    """Detect GitHub repository URL and branch from CI env or git origin."""
-    gh_repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
-    if gh_repo:
-        server = os.environ.get("GITHUB_SERVER_URL", "https://github.com").rstrip("/")
-        branch = os.environ.get("GITHUB_REF_NAME", DEFAULT_BRANCH) or DEFAULT_BRANCH
-        return f"{server}/{gh_repo}", branch
-    try:
-        raw = subprocess.check_output(
-            ["git", "remote", "get-url", "origin"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL
-        ).strip()
-        if raw.startswith("git@github.com:"):
-            raw = "https://github.com/" + raw.split(":", 1)[1]
-        if raw.endswith(".git"):
-            raw = raw[:-4]
-        if raw.startswith("https://") or raw.startswith("http://"):
-            return raw, DEFAULT_BRANCH
-    except Exception:
-        pass
+    """Keep submissions on the shared project even in forks and pull request builds."""
     return DEFAULT_REPO_URL, DEFAULT_BRANCH
 
 
@@ -111,8 +93,8 @@ def parse_episode_file(path: Path, continuity: dict, previous_map: dict[str, lis
     ep_id = str(meta.get("id", "")).strip()
     code = str(meta.get("code", "")).strip().upper()
     status = str(meta.get("status", "template")).strip().lower()
-    if not ep_id or not code:
-        raise ValueError(f"Episode file missing id/code in frontmatter: {path}")
+    if not ep_id or not code or ep_id != "bb-" + code.lower():
+        raise ValueError(f"Missing or mismatched episode id/code in frontmatter: {path}")
     if status not in VALID_EPISODE_STAGES:
         raise ValueError(f"Invalid episode status '{status}' in {path} (allowed: {sorted(VALID_EPISODE_STAGES)})")
 
@@ -163,6 +145,7 @@ def parse_episode_file(path: Path, continuity: dict, previous_map: dict[str, lis
         "title": str(meta.get("title", cont.get("title", code))),
         "airdate": str(meta.get("airdate", "")),
         "status": status,
+        "preliminary": meta.get("ideas") == "preliminary",
         "wiki_revision": int(meta.get("wiki_revision", cont.get("revision_id", 0))),
         "rel_path": rel_path,
         "screen_order": cont.get("screen_order", ""),
@@ -359,6 +342,9 @@ def build_writers_room() -> Path:
     if missing:
         raise ValueError(f"Missing episode template files for: {', '.join(missing[:5])}")
 
+    if seen_ids != set(continuity) or len(episodes) != 62:
+        raise ValueError("Expected exactly 62 unique continuity episodes")
+    attach_writing(ROOT, episodes)
     casting, wildcards = parse_casting_board(episodes)
     gags = parse_running_gags()
     sessions = parse_sessions()
@@ -381,6 +367,9 @@ def build_writers_room() -> Path:
         "has_catalog": (BUILD / "catalog.html").is_file(),
         "stats": {
             "episode_stages": dict(stage_counts),
+            "started": sum(e["started"] for e in episodes),
+            "references": sum(bool(e["screen_order"] and e["wiki_revision"]) for e in episodes),
+            "preliminary": sum(e["preliminary"] for e in episodes),
             "open_gaps": open_gaps,
         },
         "episodes": episodes,

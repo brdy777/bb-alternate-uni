@@ -5,13 +5,14 @@ season: 4
 episode: 1
 title: "Box Cutter"
 airdate: "July 17, 2011"
-status: riffing
+status: template
+ideas: preliminary
 wiki_revision: 197924
 ---
 
 # S04E01 · Box Cutter
 
-> **Stage:** `riffing` *(template → riffing → outlined → drafting → locked)*
+> **Stage:** `template` · Preliminary ideas *(template → riffing → outlined → drafting → locked)*
 > **How to edit:** Drop rough ideas straight into any Act or the Scratchpad below. Nothing is final until we lock it in [`decisions/`](../../decisions/README.md)!
 
 ## Original Breaking Bad Backbone

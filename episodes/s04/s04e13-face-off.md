@@ -5,13 +5,14 @@ season: 4
 episode: 13
 title: "Face Off"
 airdate: "October 9, 2011"
-status: riffing
+status: template
+ideas: preliminary
 wiki_revision: 194208
 ---
 
 # S04E13 · Face Off
 
-> **Stage:** `riffing` *(template → riffing → outlined → drafting → locked)*
+> **Stage:** `template` · Preliminary ideas *(template → riffing → outlined → drafting → locked)*
 > **How to edit:** Drop rough ideas straight into any Act or the Scratchpad below. Nothing is final until we lock it in [`decisions/`](../../decisions/README.md)!
 
 ## Original Breaking Bad Backbone

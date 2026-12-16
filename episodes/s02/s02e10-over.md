@@ -5,13 +5,14 @@ season: 2
 episode: 10
 title: "Over"
 airdate: "May 10, 2009"
-status: riffing
+status: template
+ideas: preliminary
 wiki_revision: 196802
 ---
 
 # S02E10 · Over
 
-> **Stage:** `riffing` *(template → riffing → outlined → drafting → locked)*
+> **Stage:** `template` · Preliminary ideas *(template → riffing → outlined → drafting → locked)*
 > **How to edit:** Drop rough ideas straight into any Act or the Scratchpad below. Nothing is final until we lock it in [`decisions/`](../../decisions/README.md)!
 
 ## Original Breaking Bad Backbone

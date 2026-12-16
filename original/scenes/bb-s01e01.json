@@ -1,0 +1,27 @@
+[
+  {
+    "id": "pilot-desert",
+    "title": "Desert cold open",
+    "summary": "Walt records a farewell beside the stranded RV. Approaching sirens give him little time to decide what to do next."
+  },
+  {
+    "id": "pilot-breakfast",
+    "title": "Birthday breakfast",
+    "summary": "The story rewinds to Walt’s fiftieth birthday. A quiet breakfast establishes the family’s everyday routine."
+  },
+  {
+    "id": "pilot-car-wash",
+    "title": "After school at the car wash",
+    "summary": "Walt takes on extra duties at his second job. A student sees him working there, bringing the two sides of his day together."
+  },
+  {
+    "id": "pilot-diagnosis",
+    "title": "The diagnosis",
+    "summary": "Walt learns he has cancer. He keeps the news from Skyler while weighing what will happen to his family."
+  },
+  {
+    "id": "pilot-ride-along",
+    "title": "Hank’s ride-along",
+    "summary": "Walt recognizes his former student Jesse during a ride-along with Hank. The encounter gives Walt a possible way to provide for his family."
+  }
+]

@@ -5,13 +5,14 @@ season: 3
 episode: 12
 title: "Half Measures"
 airdate: "June 6, 2010"
-status: riffing
+status: template
+ideas: preliminary
 wiki_revision: 198049
 ---
 
 # S03E12 · Half Measures
 
-> **Stage:** `riffing` *(template → riffing → outlined → drafting → locked)*
+> **Stage:** `template` · Preliminary ideas *(template → riffing → outlined → drafting → locked)*
 > **How to edit:** Drop rough ideas straight into any Act or the Scratchpad below. Nothing is final until we lock it in [`decisions/`](../../decisions/README.md)!
 
 ## Original Breaking Bad Backbone

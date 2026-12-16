@@ -1,0 +1,26 @@
+[
+  {
+    "id": "riff-pilot-breakfast-switch",
+    "scene": "pilot-breakfast",
+    "status": "proposed",
+    "title": "Switch performers mid-breakfast",
+    "idea": "The actor playing Walt Jr. changes between shots. The family carries on with breakfast.",
+    "source": "parody/scripts/walt-jr-switch.fountain"
+  },
+  {
+    "id": "riff-pilot-motivation",
+    "scene": "pilot-diagnosis",
+    "status": "proposed",
+    "title": "What changes Walt’s plans?",
+    "idea": "Explore an alternate diagnosis and how it changes Walt’s approach to financial security.",
+    "source": "sessions/2026-12-16-pilot-episode-riffs.md"
+  },
+  {
+    "id": "riff-pilot-hank",
+    "scene": "pilot-ride-along",
+    "status": "proposed",
+    "title": "Change the turning point",
+    "idea": "Could Hank bring Walt into the story another way? Consider how the choice of actor changes that encounter.",
+    "source": "sessions/2026-12-16-pilot-episode-riffs.md"
+  }
+]

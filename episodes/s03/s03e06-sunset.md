@@ -5,13 +5,14 @@ season: 3
 episode: 6
 title: "Sunset"
 airdate: "April 25, 2010"
-status: riffing
+status: template
+ideas: preliminary
 wiki_revision: 199475
 ---
 
 # S03E06 · Sunset
 
-> **Stage:** `riffing` *(template → riffing → outlined → drafting → locked)*
+> **Stage:** `template` · Preliminary ideas *(template → riffing → outlined → drafting → locked)*
 > **How to edit:** Drop rough ideas straight into any Act or the Scratchpad below. Nothing is final until we lock it in [`decisions/`](../../decisions/README.md)!
 
 ## Original Breaking Bad Backbone

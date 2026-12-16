@@ -5,13 +5,14 @@ season: 5
 episode: 10
 title: "Buried"
 airdate: "August 18, 2013"
-status: riffing
+status: template
+ideas: preliminary
 wiki_revision: 198034
 ---
 
 # S05E10 · Buried
 
-> **Stage:** `riffing` *(template → riffing → outlined → drafting → locked)*
+> **Stage:** `template` · Preliminary ideas *(template → riffing → outlined → drafting → locked)*
 > **How to edit:** Drop rough ideas straight into any Act or the Scratchpad below. Nothing is final until we lock it in [`decisions/`](../../decisions/README.md)!
 
 ## Original Breaking Bad Backbone

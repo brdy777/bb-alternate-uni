@@ -5,13 +5,14 @@ season: 5
 episode: 5
 title: "Dead Freight"
 airdate: "August 12, 2012"
-status: riffing
+status: template
+ideas: preliminary
 wiki_revision: 197931
 ---
 
 # S05E05 · Dead Freight
 
-> **Stage:** `riffing` *(template → riffing → outlined → drafting → locked)*
+> **Stage:** `template` · Preliminary ideas *(template → riffing → outlined → drafting → locked)*
 > **How to edit:** Drop rough ideas straight into any Act or the Scratchpad below. Nothing is final until we lock it in [`decisions/`](../../decisions/README.md)!
 
 ## Original Breaking Bad Backbone

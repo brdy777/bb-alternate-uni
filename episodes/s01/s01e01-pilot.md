@@ -5,13 +5,14 @@ season: 1
 episode: 1
 title: "Pilot"
 airdate: "January 20, 2008"
-status: riffing
+status: template
+ideas: preliminary
 wiki_revision: 198990
 ---
 
 # S01E01 · Pilot
 
-> **Stage:** `riffing` *(template → riffing → outlined → drafting → locked)*
+> **Stage:** `template` · Preliminary ideas *(template → riffing → outlined → drafting → locked)*
 > **How to edit:** Drop rough ideas straight into any Act or the Scratchpad below. Nothing is final until we lock it in [`decisions/`](../../decisions/README.md)!
 
 ## Original Breaking Bad Backbone

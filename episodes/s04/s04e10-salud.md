@@ -5,13 +5,14 @@ season: 4
 episode: 10
 title: "Salud"
 airdate: "September 18, 2011"
-status: riffing
+status: template
+ideas: preliminary
 wiki_revision: 197547
 ---
 
 # S04E10 · Salud
 
-> **Stage:** `riffing` *(template → riffing → outlined → drafting → locked)*
+> **Stage:** `template` · Preliminary ideas *(template → riffing → outlined → drafting → locked)*
 > **How to edit:** Drop rough ideas straight into any Act or the Scratchpad below. Nothing is final until we lock it in [`decisions/`](../../decisions/README.md)!
 
 ## Original Breaking Bad Backbone

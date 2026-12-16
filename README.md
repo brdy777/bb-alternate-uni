@@ -6,6 +6,8 @@ A collaborative, **Git-backed writers' room user space** for building the *Break
 
 ---
 
+[Open the Pilot workspace](https://brdy777.github.io/bb-alternate-uni/#episode/bb-s01e01) · [How to contribute](CONTRIBUTING.md) · [Sync and review](docs/WRITING.md)
+
 ## Jump Right In (Quick Actions)
 
 - 🎬 **[Browse all 62 Breaking Bad Episode Templates (`episodes/`)](episodes/README.md)** — Pick any episode (`S01E01`–`S05E16`) and click **✏️ Edit** to slot in parody beats or scratchpad riffs!

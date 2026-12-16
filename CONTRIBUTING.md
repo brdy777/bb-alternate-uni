@@ -2,6 +2,13 @@
 
 Welcome to the *Breaking Bad* Alternate Universe Writers' Room! Everything here is plain text backed by Git — **you never need a terminal or complicated Git commands to contribute.**
 
+## Try the Pilot
+
+[Open the Pilot](https://brdy777.github.io/bb-alternate-uni/#episode/bb-s01e01) and expand **Riff on this scene**.
+Choose a type, add a short title and write your idea. **Download draft** saves a copy on your device.
+**Review on GitHub** sends the draft to GitHub and opens a preview. Sign in and select **Create** to publish a public issue.
+Discuss it there. An editor can then add it to the episode with credit. Leaving the page clears unsaved drafts.
+
 ## Pick the easiest way for you
 
 ### 1. Just want to drop a joke, recast, or brainstorm? (Zero file editing)
@@ -34,10 +41,12 @@ Press **`.`** (period) anywhere on the GitHub repo page to open `github.dev` rig
 ## Episode Stages Cheat Sheet
 
 Update the `status:` line at the top of any episode file as it progresses:
-- `template` — *Breaking Bad* backbone only, waiting for ideas
-- `riffing` — rough jokes, gags, or casting ideas slotted in
-- `outlined` — Teaser + Acts I–IV mapped end-to-end
+- `template` — unstarted, including sheets with preliminary ideas
+- `riffing` — brainstorming, still outside the writing count
+- `outlined` — first counted stage, with an agreed outline
 - `drafting` — Fountain script underway in `parody/scripts/`
 - `locked` — agreed final draft!
+
+[Repository sync and editorial guide](docs/WRITING.md)
 
 For the full multi-user architecture and scaling plan, read [`docs/COLLABORATION-PLAN.md`](docs/COLLABORATION-PLAN.md).

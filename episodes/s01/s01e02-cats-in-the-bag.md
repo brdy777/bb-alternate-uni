@@ -5,13 +5,14 @@ season: 1
 episode: 2
 title: "Cat's in the Bag..."
 airdate: "January 27, 2008"
-status: riffing
+status: template
+ideas: preliminary
 wiki_revision: 197317
 ---
 
 # S01E02 · Cat's in the Bag...
 
-> **Stage:** `riffing` *(template → riffing → outlined → drafting → locked)*
+> **Stage:** `template` · Preliminary ideas *(template → riffing → outlined → drafting → locked)*
 > **How to edit:** Drop rough ideas straight into any Act or the Scratchpad below. Nothing is final until we lock it in [`decisions/`](../../decisions/README.md)!
 
 ## Original Breaking Bad Backbone

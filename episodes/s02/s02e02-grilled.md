@@ -5,13 +5,14 @@ season: 2
 episode: 2
 title: "Grilled"
 airdate: "March 15, 2009"
-status: riffing
+status: template
+ideas: preliminary
 wiki_revision: 197676
 ---
 
 # S02E02 · Grilled
 
-> **Stage:** `riffing` *(template → riffing → outlined → drafting → locked)*
+> **Stage:** `template` · Preliminary ideas *(template → riffing → outlined → drafting → locked)*
 > **How to edit:** Drop rough ideas straight into any Act or the Scratchpad below. Nothing is final until we lock it in [`decisions/`](../../decisions/README.md)!
 
 ## Original Breaking Bad Backbone

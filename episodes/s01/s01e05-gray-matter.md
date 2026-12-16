@@ -5,13 +5,14 @@ season: 1
 episode: 5
 title: "Gray Matter"
 airdate: "February 24, 2008"
-status: riffing
+status: template
+ideas: preliminary
 wiki_revision: 196300
 ---
 
 # S01E05 · Gray Matter
 
-> **Stage:** `riffing` *(template → riffing → outlined → drafting → locked)*
+> **Stage:** `template` · Preliminary ideas *(template → riffing → outlined → drafting → locked)*
 > **How to edit:** Drop rough ideas straight into any Act or the Scratchpad below. Nothing is final until we lock it in [`decisions/`](../../decisions/README.md)!
 
 ## Original Breaking Bad Backbone

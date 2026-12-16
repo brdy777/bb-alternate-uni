@@ -5,13 +5,14 @@ season: 4
 episode: 11
 title: "Crawl Space"
 airdate: "September 25, 2011"
-status: riffing
+status: template
+ideas: preliminary
 wiki_revision: 198859
 ---
 
 # S04E11 · Crawl Space
 
-> **Stage:** `riffing` *(template → riffing → outlined → drafting → locked)*
+> **Stage:** `template` · Preliminary ideas *(template → riffing → outlined → drafting → locked)*
 > **How to edit:** Drop rough ideas straight into any Act or the Scratchpad below. Nothing is final until we lock it in [`decisions/`](../../decisions/README.md)!
 
 ## Original Breaking Bad Backbone

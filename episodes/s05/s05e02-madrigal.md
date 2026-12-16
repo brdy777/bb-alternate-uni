@@ -5,13 +5,14 @@ season: 5
 episode: 2
 title: "Madrigal"
 airdate: "July 22, 2012"
-status: riffing
+status: template
+ideas: preliminary
 wiki_revision: 198004
 ---
 
 # S05E02 · Madrigal
 
-> **Stage:** `riffing` *(template → riffing → outlined → drafting → locked)*
+> **Stage:** `template` · Preliminary ideas *(template → riffing → outlined → drafting → locked)*
 > **How to edit:** Drop rough ideas straight into any Act or the Scratchpad below. Nothing is final until we lock it in [`decisions/`](../../decisions/README.md)!
 
 ## Original Breaking Bad Backbone

@@ -5,13 +5,14 @@ season: 2
 episode: 7
 title: "Negro y Azul"
 airdate: "April 19, 2009"
-status: riffing
+status: template
+ideas: preliminary
 wiki_revision: 199487
 ---
 
 # S02E07 · Negro y Azul
 
-> **Stage:** `riffing` *(template → riffing → outlined → drafting → locked)*
+> **Stage:** `template` · Preliminary ideas *(template → riffing → outlined → drafting → locked)*
 > **How to edit:** Drop rough ideas straight into any Act or the Scratchpad below. Nothing is final until we lock it in [`decisions/`](../../decisions/README.md)!
 
 ## Original Breaking Bad Backbone

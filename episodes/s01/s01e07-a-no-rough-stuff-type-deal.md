@@ -5,13 +5,14 @@ season: 1
 episode: 7
 title: "A No-Rough-Stuff-Type Deal"
 airdate: "March 9, 2008"
-status: riffing
+status: template
+ideas: preliminary
 wiki_revision: 198176
 ---
 
 # S01E07 · A No-Rough-Stuff-Type Deal
 
-> **Stage:** `riffing` *(template → riffing → outlined → drafting → locked)*
+> **Stage:** `template` · Preliminary ideas *(template → riffing → outlined → drafting → locked)*
 > **How to edit:** Drop rough ideas straight into any Act or the Scratchpad below. Nothing is final until we lock it in [`decisions/`](../../decisions/README.md)!
 
 ## Original Breaking Bad Backbone
