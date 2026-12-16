@@ -1,11 +1,23 @@
-// Embedded in the generated HTML. Only the Pilot server enables writes.
+// The hosted service and the optional local server select their mode at delivery.
 const ROOM_MODE = "static";
 if (ROOM_MODE === 'shared') DATA.has_wiki_index = DATA.has_catalog = false;
 const liveRoom = ROOM_MODE !== 'static';
 const pilot = epById.get('bb-s01e01');
 const room = {revision:'', editor:false, busy:false, error:'', name:'', focus:'', panel:''};
+const hosted = ROOM_MODE === 'hosted';
+const hostedURL = 'https://bb-alternate-uni-room.mikale-3406.chatgpt.site/';
+const pagesPilot = !liveRoom && location.origin==='https://brdy777.github.io';
+if (hosted) {
+  const scene = new URLSearchParams(location.search).get('scene');
+  if (pilot.scenes.some(s=>s.id===scene)) history.replaceState(null,'','/#episode/'+pilot.id+'/'+scene);
+}
+function joinLink() {
+  const scene = location.hash.split('/')[2] || pilot.scenes[0].id;
+  const target = '/?scene='+encodeURIComponent(scene);
+  return `<a class="btn btn-primary" href="${hosted ? '/signin-with-chatgpt?return_to='+encodeURIComponent(target) : hostedURL+'#episode/'+pilot.id+'/'+encodeURIComponent(scene)}">${hosted ? 'Sign in with ChatGPT' : 'Open live Writers’ Room'}</a>`;
+}
 const reviewDrafts = new Map();
-if (liveRoom) {
+if (liveRoom && !hosted) {
   const [path, query] = location.hash.split('?');
   const params = new URLSearchParams(query);
   const key = params.get('editor') || params.get('writer');
@@ -70,7 +82,7 @@ function verifySave(data, result) {
   if (!valid) throw new Error('Save unconfirmed. Refresh and check the review queue before retrying.');
   const label = action === 'incorporate' ? 'Added to the Pilot sheet' :
     action === 'submit' ? 'Submitted for review' : 'Review saved';
-  return `${label} locally · ${row.title} · ${row.status}`;
+  return `${label}${hosted ? ' in the live room' : ' locally'} · ${row.title} · ${row.status}`;
 }
 
 function syncBar() {
@@ -122,7 +134,13 @@ function roomBar() {
   const key = liveRoom && sessionStorage.getItem('pilotKey');
   return `<section class="room-bar">
     <div class="byline">
-    ${liveRoom ? `
+    ${pagesPilot ? joinLink()+'<span class="small">Submit, review and incorporate riffs online.</span>' :
+      hosted ? room.revision ? `<b>${esc(room.name)}</b>
+        <button class="btn btn-sm" data-refresh>Refresh</button>
+        <a href="/signout-with-chatgpt?return_to=/">Sign out</a>
+        <span class="small">${room.pending ? 'Saved in the room · '+room.pending+' changes awaiting GitHub' : 'Loaded from GitHub'} · All writing and credits are public.</span>`
+        : joinLink()+'<span class="small">Everyone signed in can write, review and incorporate. Your public credit is a writer alias.</span><button class="btn btn-sm" data-refresh>Refresh</button>'
+      : liveRoom ? `
       ${shared ? room.revision ? `<b>${esc(room.name)}</b><button class="btn btn-sm" data-signout>Sign out</button>`
         : '<input aria-label="Access code" type="password" placeholder="Room access code" id="room-key">'
         : `<label>Credit <input type="text" id="room-writer" maxlength="60" value="${esc(room.writer)}"></label>`}
@@ -196,7 +214,7 @@ async function roomRequest(data) {
   if (data.action !== 'read') room.receipt = '';
   lockRoomControls();
   room.error = '';
-  const key = room.writerView && !room.sync ? '' : sessionStorage.getItem('pilotKey');
+  const key = hosted || room.writerView && !room.sync ? '' : sessionStorage.getItem('pilotKey');
   try {
     const response = await fetch('/api/pilot',{method:'POST',
       headers:{'Content-Type':'application/json',Authorization:key?'Bearer '+key:''},
@@ -206,10 +224,11 @@ async function roomRequest(data) {
       room.editor = false;
     }
     const result = await response.json();
+    if (hosted && response.status===401 && data.action==='read') return;
     if (!response.ok) throw new Error(result.error || 'Could not save.');
     if (data.action !== 'read') room.receipt = verifySave(data, result);
     for (const s of pilot.scenes) s.riffs = result.rows.filter(r=>r.scene===s.id);
-    Object.assign(room,{sync:result.sync,stale:false,revision:result.revision,name:result.name,editor:result.editor});
+    Object.assign(room,{pending:result.pending,sync:result.sync,stale:false,revision:result.revision,name:result.name,editor:result.editor});
     if (data.action !== 'read') {
       if (data.action==='submit') keepDraft(sceneDrafts, data.scene, null);
       if (data.id) keepDraft(reviewDrafts, data.id, null);

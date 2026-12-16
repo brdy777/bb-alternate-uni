@@ -30,7 +30,7 @@ jobs:
       - name: Test session imports and writing data
         run: |
           python -m unittest discover -s tests -v
-          node --test tests/session.test.js
+          node --test tests/session.test.js tests/live.test.mjs
 
       - name: Validate writers' room files and build static hub
         run: python tools/review.py

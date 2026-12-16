@@ -1,0 +1,44 @@
+"""Replay public Pilot actions on a disposable GitHub Actions checkout."""
+import json
+import re
+from datetime import datetime
+from urllib.request import urlopen
+
+from pilot_room import Room, STEPS
+
+FEED = "https://bb-alternate-uni-room.mikale-3406.chatgpt.site/events"
+
+
+def cursor(rows):
+    numbers = sorted(h["live"] for row in rows for h in row.get("history", []) if "live" in h)
+    if numbers != list(range(1, len(numbers) + 1)):
+        raise ValueError("Missing or duplicate live history")
+    return len(numbers)
+
+
+def replay(room, events):
+    state = room.apply({"action": "read"}, "", False)
+    after = cursor(state["rows"])
+    for event in events:
+        number = event["seq"]
+        if type(number) is not int or number != after + 1:
+            raise ValueError("Unexpected live sequence")
+        data, by, at = event["data"], event["by"], event["at"]
+        if not re.fullmatch(r"Writer [0-9a-f]{12}", by) or not datetime.fromisoformat(at).tzinfo:
+            raise ValueError("Invalid live credit or time")
+        if data["action"] not in STEPS | {"comment", "submit", "revise", "incorporate"}:
+            raise ValueError("Invalid live action")
+        state = room.apply(dict(data, revision=state["revision"]), by, True,
+                           live_seq=number, live_at=at)
+        after = number
+    return after
+
+
+if __name__ == "__main__":
+    room = Room()
+    after = cursor(room.apply({"action": "read"}, "", False)["rows"])
+    with urlopen(f"{FEED}?after={after}", timeout=30) as response:
+        events = json.loads(response.read(12_000_000))
+    if not isinstance(events, list) or len(events) > 100:
+        raise ValueError("Invalid live batch")
+    print("Live Pilot actions imported through", replay(room, events))

@@ -74,7 +74,7 @@ class Room:
         self.lock = threading.Lock()
         self.sync = None
 
-    def apply(self, data, name, editor):
+    def apply(self, data, name, editor, *, live_seq=None, live_at=None):
         with self.lock:
             pitches, sheet = self.root / PITCHES, self.root / SHEET
             raw, old = pitches.read_bytes(), sheet.read_bytes()
@@ -90,7 +90,7 @@ class Room:
                             sync=self.sync.report() if self.sync else None)
             if data.get("revision") != revision:
                 raise Problem("Someone changed the Pilot. Refresh the room to review their changes.", 409)
-            stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            stamp = live_at or datetime.now(timezone.utc).isoformat(timespec="seconds")
             updated = old
             if not isinstance(action, str):
                 raise Problem("Choose an action.")
@@ -99,7 +99,8 @@ class Room:
                 kind = field(data, "kind", 30)
                 if scene not in self.scenes or kind not in KINDS:
                     raise Problem("Select a Pilot scene and pitch type.")
-                row = dict(id="riff-" + secrets.token_hex(12), scene=scene, kind=kind,
+                rid = f"riff-live-{live_seq}" if live_seq else "riff-" + secrets.token_hex(12)
+                row = dict(id=rid, scene=scene, kind=kind,
                            title=field(data, "title", 100), idea=field(data, "idea", 4000),
                            later=field(data, "later", 240, False), author=name,
                            status="proposed", source=PITCHES, created=stamp)
@@ -127,6 +128,8 @@ class Room:
                     raise Problem("That decision is unavailable. Accept a riff before incorporating it.")
             note = field(data, "note", 1200, action in ("changes-requested", "comment"))
             entry = dict(by=name, at=stamp, action=action, note=note)
+            if live_seq:
+                entry["live"] = live_seq
             if action == "revise":
                 entry["idea"] = row["revisionText"]
             row.setdefault("history", []).append(entry)

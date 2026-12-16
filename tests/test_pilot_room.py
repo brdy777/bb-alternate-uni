@@ -33,6 +33,19 @@ class PilotTests(unittest.TestCase):
         self.revision = result["revision"]
         return result["rows"][-1]
 
+    def test_import_hosted_riff_once(self):
+        from import_live import cursor, replay
+        first = cursor(self.room.apply({"action": "read"}, "", False)["rows"]) + 1
+        key = f"riff-live-{first}"
+        actions = [dict(action="submit", **self.pitch), dict(action="accepted", id=key),
+                   dict(action="incorporate", id=key, beat="Live final")]
+        events = [dict(data=data, by="Writer abcdef012345", at="2026-12-16T01:00:00+00:00",
+                       seq=i) for i, data in enumerate(actions, first)]
+        self.assertEqual(replay(self.room, events), first + 2)
+        with self.assertRaises(ValueError):
+            replay(self.room, events)
+        self.assertEqual(self.sheet.read_bytes().count(f"<!-- pilot-riff {key} -->".encode()), 1)
+
     def test_round_trip(self):
         riff = self.act("submit", **self.pitch)
         key = riff["id"]

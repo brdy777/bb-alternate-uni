@@ -1,0 +1,45 @@
+name: Import live Pilot writing
+on:
+  schedule:
+    - cron: '3-59/5 * * * *'
+  workflow_dispatch:
+
+concurrency: live-pilot
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  import:
+    if: github.repository == 'brdy777/bb-alternate-uni' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/import_live.py
+      - name: Check for new writing
+        id: diff
+        run: |
+          if ! git diff --quiet -- contributions/pilot.json episodes/s01/s01e01-pilot.md; then
+            echo "changed=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Validate writing
+        if: steps.diff.outputs.changed == 'yes'
+        run: python tools/review.py
+      - name: Publish only the Pilot changes
+        if: steps.diff.outputs.changed == 'yes'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Import live Pilot writing' -- contributions/pilot.json episodes/s01/s01e01-pilot.md
+          git push origin HEAD:main
+      - name: Rebuild Pages after bot push
+        if: steps.diff.outputs.changed == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run writers-room.yml --repo "$GITHUB_REPOSITORY" --ref main
