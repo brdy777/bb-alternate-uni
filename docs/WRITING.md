@@ -1,7 +1,7 @@
 # Working together
 
 [brdy777/bb-alternate-uni on main](https://github.com/brdy777/bb-alternate-uni/tree/main) is the shared version.
-The parent repository is historical. GitHub links target the shared repository. Local Pilot edits remain in the active checkout.
+The parent repository is historical. GitHub links target the shared repository. The Windows launcher automatically publishes Pilot actions on main.
 
 ## Sync a checkout
 
@@ -63,11 +63,30 @@ Open `build/index.html` to review the local site. GitHub Pages builds from main 
 
 ## Pilot service
 
-The Windows launcher runs `python tools/review.py` and `python tools/pilot_room.py` from the repo.
+The Windows launcher runs `python tools/review.py` and `python tools/pilot_room.py --sync` from the repo.
 The service listens on 127.0.0.1 port 8765. Use `--port 8766` to choose a different port or `--no-browser`
 to open the printed links manually. Keep the private editor link to yourself. It expires on restart.
 Use the writer link in another tab for a second local participant. A credit name identifies a writer on this trusted machine.
-No account, installation, GitHub token or remote write is involved.
+The checkout needs Git author identity and permission to push via its existing Git credentials.
+Keep both launcher links private. The writer link allows public submissions. No credential belongs in the web page.
+
+### Automatic Pilot sync
+
+Each successful action creates a scoped commit. Only the two managed paths below are eligible.
+Use the status button to view the last check and recent activity. **Synced** means GitHub main has
+the room commits as of that check. The Pages workflow builds separately. Unsubmitted form text stays in the tab.
+
+The room fetches on startup, after saves and about once a minute while running. Clean checkouts advance by
+fast-forward. Refresh to see incoming pitches. Restart the room after changes to tools or the scene guide.
+**Sync now** requests an immediate check. Offline commits remain on local main with their IDs in
+`.git/pilot-sync.json`. Retry happens automatically while open and on next launch. Keep the queue with that checkout.
+
+**Review needed** stops automatic publishing. Check `git status -sb` and `git log --left-right --oneline origin/main...HEAD`.
+Resolve any unrelated local commits, overlapping edits or divergent history separately, preserving both tips.
+For a Git access error restore push access and retry. Never force-push. Check the two files if validation or a commit fails.
+The service refuses to pick up pre-existing uncommitted Pilot changes. Stop before switching branches or editing externally.
+Use one running service per checkout. For an intentionally local-only session run `python tools/pilot_room.py`
+without `--sync`. Those edits require manual review and a commit before resuming sync.
 
 The service updates `contributions/pilot.json` for each submission and review. A new riff contains its own
 source text, credit and history. The three older riffs keep their existing source links.
@@ -76,8 +95,7 @@ Incorporation requires acceptance, saves the final wording separately and append
 Writing stage remains an explicit editorial choice. Refresh before acting on another person's work.
 If a save conflicts, refresh and compare before retrying. A rejected save keeps the form in the current tab.
 
-Stop the service before pulling, switching branches or editing these files externally. Review changes to both files
-together and sync through the usual branch workflow. Published branches can expose notes and names.
+Review both files together if recovery is needed.
 Each file is replaced independently. A failed second write attempts to restore the sheet. After an interrupted
 write compare the sheet's pilot-riff markers with incorporated records before continuing.
 

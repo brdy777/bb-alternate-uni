@@ -242,7 +242,7 @@
     display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.8rem;
     font-size: 0.84rem; color: var(--muted);
   }
-  .room-bar { padding-bottom: .7rem; font-size: .86rem; }
+  #pilot-sync:not(:empty) { margin-top: .55rem; }\n  .room-bar { padding-bottom: .7rem; font-size: .86rem; }
   .room-bar input[type=text], #room-key { width: 10rem; padding: .35rem; background: var(--surface); color: inherit; border: 1px solid var(--border); }
   .room-bar [role=alert] { color: var(--rose); }
   .room-list { padding: 1rem; max-height: 45vh; overflow: auto; background: var(--surface); margin-top: .7rem; }
@@ -975,7 +975,7 @@ function sceneWorkspace(ep, requested) {
               <label>Short title (required) <input type="text" name="topic" maxlength="100" required></label>
               <label>Your idea (required) <textarea placeholder="What would you change here?" name="idea" required maxlength="4000"></textarea></label>
               <label>Later consequences (optional) <input type="text" name="later" maxlength="240"></label>
-              <p class="small">Drafts stay in this tab until reload. Download to keep a copy. ${liveRoom ? 'Submitted ideas and credit go into the room files.' : 'To post publicly, sign in on GitHub and choose Create.'}</p>
+              <p class="small">Drafts stay in this tab until reload. Download to keep a copy. ${room.sync ? 'Submit only material ready to share publicly.' : liveRoom ? 'Submitted ideas and credit go into the room files.' : 'To post publicly, sign in on GitHub and choose Create.'}</p>
               <div><button type="submit" class="btn btn-primary">${liveRoom ? 'Submit riff' : 'Review on GitHub ↗'}</button>
               <button type="button" class="btn" data-save>Download draft</button></div>
               <p role="status" class="small"></p>

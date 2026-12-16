@@ -13,9 +13,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from build_room import ROOT
+from pilot_sync import Hold, PilotSync, PITCHES, SHEET
 
-PITCHES = "contributions/pilot.json"
-SHEET = "episodes/s01/s01e01-pilot.md"
 SCENES = "original/scenes/bb-s01e01.json"
 STEPS = {"accepted", "changes-requested", "declined", "alternate", "saved", "discussing"}
 KINDS = {"Premise", "Dialogue", "Gag", "Rewrite", "Continuity"}
@@ -73,6 +72,7 @@ class Room:
         self.root = root
         self.scenes = {s["id"]: s for s in json.loads((root / SCENES).read_bytes())}
         self.lock = threading.Lock()
+        self.sync = None
 
     def apply(self, data, name, editor):
         with self.lock:
@@ -81,8 +81,13 @@ class Room:
             revision = hashlib.sha256(raw + old).hexdigest()
             rows = json.loads(raw)
             action = data.get("action")
+            if action in ("status", "sync"):
+                if self.sync and action == "sync":
+                    self.sync.wake.set()
+                return dict(sync=self.sync.report() if self.sync else None, revision=revision)
             if action == "read":
-                return dict(rows=rows, revision=revision, name=name, editor=editor)
+                return dict(rows=rows, revision=revision, name=name, editor=editor,
+                            sync=self.sync.report() if self.sync else None)
             if data.get("revision") != revision:
                 raise Problem("Someone changed the Pilot. Refresh the room to review their changes.", 409)
             stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -126,6 +131,12 @@ class Room:
                 entry["idea"] = row["revisionText"]
             row.setdefault("history", []).append(entry)
             encoded = (json.dumps(rows, ensure_ascii=False, indent=2) + "\n").encode()
+            if self.sync:
+                try:
+                    self.sync.guard()
+                    before = self.sync.git("rev-parse", "HEAD")
+                except Hold as error:
+                    raise Problem(str(error), 409)
             if pitches.read_bytes() != raw or sheet.read_bytes() != old:
                 raise Problem("Files changed. Refresh and retry.", 409)
             if updated != old:
@@ -136,7 +147,13 @@ class Room:
                 if updated != old and sheet.read_bytes() == updated:
                     replace(sheet, old)
                 raise
-            return dict(rows=rows, revision=hashlib.sha256(encoded + updated).hexdigest(),
+            if self.sync:
+                expected = {PITCHES: encoded}
+                if updated != old:
+                    expected[SHEET] = updated
+                self.sync.record(action, row, name, before, expected)
+            return dict(rows=rows, sync=self.sync.report() if self.sync else None,
+                        revision=hashlib.sha256(encoded + updated).hexdigest(),
                         name=name, editor=editor, changed=row["id"])
 
 
@@ -197,6 +214,10 @@ class Handler(BaseHTTPRequestHandler):
                 editor = role == "editor"
             else:
                 editor = secrets.compare_digest(token.encode(), server.key.encode())
+                if server.room.sync:
+                    if not editor and not secrets.compare_digest(token.encode(), server.writer_key.encode()):
+                        raise Problem("Use the private link from the running launcher to enter the synced room.", 401)
+                    editor = editor and not data.get("writerView")
                 name = field(data, "writer", 60)
             self.reply(200, server.room.apply(data, name, editor))
         except Problem as error:
@@ -221,6 +242,7 @@ def serve(port, origin="", members=None, root=ROOT):
     server.members = members
     server.room = Room(root)
     server.key = secrets.token_urlsafe(32)
+    server.writer_key = secrets.token_urlsafe(32)
     return server
 
 
@@ -228,13 +250,21 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--sync", action="store_true", help="Publish Pilot actions to GitHub main")
     args = parser.parse_args()
     origin = os.environ.get("ROOM_ORIGIN", "")
     members = json.loads(os.environ.get("ROOM_MEMBERS", "{}"))
     with serve(args.port, origin, members) as server:
+        if args.sync:
+            try:
+                server.room.sync = PilotSync(server.room)
+            except (Hold, OSError, ValueError) as error:
+                raise SystemExit(f"Could not start sync: {error}")
+            print("Pilot actions publish to brdy777/bb-alternate-uni on main.")
+            server.room.sync.worker.start()
         link = server.origin + "/#episode/bb-s01e01"
         if not origin:
-            print("Local writer view", link)
+            print("Local writer view", link + ("?writer=" + server.writer_key if args.sync else ""))
             link += "?editor=" + server.key
             print("Private editor link", link)
             if not args.no_browser:
@@ -244,3 +274,6 @@ if __name__ == "__main__":
             server.serve_forever()
         except KeyboardInterrupt:
             pass
+        finally:
+            if server.room.sync:
+                server.room.sync.close()

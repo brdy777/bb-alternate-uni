@@ -7,13 +7,56 @@ const room = {revision:'', editor:false, busy:false, error:'', name:'', focus:''
 const reviewDrafts = new Map();
 if (liveRoom) {
   const [path, query] = location.hash.split('?');
-  const key = new URLSearchParams(query).get('editor');
+  const params = new URLSearchParams(query);
+  const key = params.get('editor') || params.get('writer');
   if (key && ROOM_MODE === 'local') {
     sessionStorage.setItem('pilotKey', key);
+    sessionStorage.setItem('pilotRole', params.has('editor') ? 'editor' : 'writer');
     history.replaceState(null, '', path);
   }
-  room.writer = sessionStorage.getItem('pilotWriter') || (sessionStorage.getItem('pilotKey') ? 'brdy777' : 'Guest');
+  room.writer = sessionStorage.getItem('pilotWriter') || (sessionStorage.getItem('pilotRole') === 'editor' ? 'brdy777' : 'Guest');
 }
+
+function syncBar() {
+  if (!room.sync) return '';
+  const {state,detail,last,pending} = room.sync;
+  const events = pilot.scenes.flatMap(s=>s.riffs.flatMap(r=>(r.history||[]).map(h=>({...h,scene:s.title,title:r.title}))));
+  const recent = events.sort((a,b)=>b.at.localeCompare(a.at)).slice(0,8);
+  return `<div class="byline small" role="status">
+    <button class="btn btn-sm" data-activity aria-expanded="${!!room.activity}">${esc(state)}${pending ? ' · '+pending+' pending' : ''}</button>
+    <span>${esc(detail)}${room.stale ? ' New writing available. Select Refresh.' : ''}</span>
+    <button class="btn btn-sm" data-sync>Sync now</button>
+    </div><div class="small">Public on GitHub · Riffs, comments, decisions and credits publish automatically.</div>${room.activity ? `<div class="room-list small">
+      Last successful sync · ${last ? esc(new Date(last).toLocaleString()) : 'Waiting for GitHub'}
+      <h3>Recent Pilot activity</h3>
+      ${recent.map(h=>`<p>${esc(new Date(h.at).toLocaleString())} · <b>${esc(h.by)}</b> · ${esc(h.action)} · ${esc(h.scene)} · ${esc(h.title)}</p>`).join('') || 'No actions yet.'}
+    </div>` : ''}`;
+}
+
+async function checkSync(action='status') {
+  if (!room.sync || room.busy || room.polling || !document.getElementById('pilot-sync')) return;
+  room.polling = true;
+  const revision = room.revision;
+  try {
+    const response = await fetch('/api/pilot',{method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+sessionStorage.getItem('pilotKey')},
+      body:JSON.stringify({action,writer:room.writer || 'Guest'})});
+    if (!response.ok) throw new Error();
+    const result = await response.json();
+    if (room.revision !== revision) return;
+    room.sync = result.sync;
+    if (action==='sync') room.sync.state = 'Checking';
+    room.stale = result.revision !== room.revision;
+  } catch {
+    room.sync.state = 'Disconnected';
+    room.sync.detail = 'Cannot reach the room. Check the launcher.';
+  } finally {
+    room.polling = false;
+    const el = document.getElementById('pilot-sync');
+    if (el) el.innerHTML = syncBar();
+  }
+}
+if (liveRoom) setInterval(()=>checkSync(),5000);
 
 function roomBar() {
   const list = pilot.scenes.flatMap(s => s.riffs.map(r => ({s,r})));
@@ -28,12 +71,13 @@ function roomBar() {
         : '<input aria-label="Access code" type="password" placeholder="Room access code" id="room-key">'
         : `<label>Credit <input type="text" id="room-writer" maxlength="60" value="${esc(room.writer)}"></label>`}
       <span class="small">${room.revision ? room.editor ? 'Editor' : 'Writer' : 'Disconnected'}</span>
-      ${!shared && key ? `<button class="btn btn-sm" data-switch>${room.editor ? 'Writer view' : 'Editor view'}</button>` : ''}
+      ${!shared && key && sessionStorage.getItem('pilotRole') !== 'writer' ? `<button class="btn btn-sm" data-switch>${room.editor ? 'Writer view' : 'Editor view'}</button>` : ''}
       <button class="btn btn-sm" data-refresh>${shared && !room.revision ? 'Join room' : 'Refresh'}</button>
       ` : '<span class="small">Open Writers Room.cmd for direct submission and review.</span>'}
     <button class="btn btn-sm" data-panel="queue">Review queue (${pending.length})</button>
     <button class="btn btn-sm" data-panel="draft">Episode draft (${draft.length})</button>
     </div>
+    <div id="pilot-sync">${syncBar()}</div>
     <div role="alert">${esc(room.error)}</div>
     ${room.panel === 'queue' ? `<div class="room-list"><h3>Review queue</h3>
       ${pending.length ? pending.map(queueItem).join('') : 'All caught up.'}
@@ -89,11 +133,11 @@ async function roomRequest(data) {
   if (room.busy) return;
   room.busy = true;
   room.error = '';
-  const key = room.writerView ? '' : sessionStorage.getItem('pilotKey');
+  const key = room.writerView && !room.sync ? '' : sessionStorage.getItem('pilotKey');
   try {
     const response = await fetch('/api/pilot',{method:'POST',
       headers:{'Content-Type':'application/json',Authorization:key?'Bearer '+key:''},
-      body:JSON.stringify({...data,writer:room.writer,revision:room.revision})});
+      body:JSON.stringify({...data,writer:room.writer,writerView:room.writerView,revision:room.revision})});
     if (response.status === 401) {
       room.revision = '';
       room.editor = false;
@@ -101,7 +145,7 @@ async function roomRequest(data) {
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'Could not save.');
     for (const s of pilot.scenes) s.riffs = result.rows.filter(r=>r.scene===s.id);
-    Object.assign(room,{revision:result.revision,name:result.name,editor:result.editor});
+    Object.assign(room,{sync:result.sync,stale:false,revision:result.revision,name:result.name,editor:result.editor});
     if (data.action !== 'read') {
       if (data.action==='submit') sceneDrafts.delete(data.scene);
       reviewDrafts.delete(data.id);
@@ -136,7 +180,12 @@ function bindRoom() {
     const button = e.target.closest('button');
     if (!button || room.busy) return;
     const d = button.dataset;
-    if (d.open) {
+    if ('sync' in d) {
+      checkSync('sync');
+    } else if ('activity' in d) {
+      room.activity = !room.activity;
+      bar.querySelector('#pilot-sync').innerHTML = syncBar();
+    } else if (d.open) {
       const s = pilot.scenes.find(s=>s.riffs.some(r=>r.id===d.open));
       room.focus = d.open;
       room.panel = '';
