@@ -146,6 +146,7 @@ def parse_episode_file(path: Path, continuity: dict, previous_map: dict[str, lis
         "airdate": str(meta.get("airdate", "")),
         "status": status,
         "preliminary": meta.get("ideas") == "preliminary",
+        "transcript_revision": cont.get("transcript_revision"),
         "wiki_revision": int(meta.get("wiki_revision", cont.get("revision_id", 0))),
         "rel_path": rel_path,
         "screen_order": cont.get("screen_order", ""),
@@ -363,6 +364,7 @@ def build_writers_room() -> Path:
         "repo_url": repo_url,
         "branch": branch,
         "built_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "local_transcript": (ROOT / "wiki/local/pilot-transcript.html").is_file(),
         "has_wiki_index": (BUILD / "wiki-index.html").is_file(),
         "has_catalog": (BUILD / "catalog.html").is_file(),
         "stats": {

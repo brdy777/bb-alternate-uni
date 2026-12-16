@@ -242,13 +242,76 @@
     display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.8rem;
     font-size: 0.84rem; color: var(--muted);
   }
-  .scene-work { margin-bottom: 1rem; }
-  .scene-pair { padding: 1rem 0; border-top: 1px solid var(--border); }
-  .scene-pair h3, .scene-idea { margin: .4rem 0; }
-  .scene-pair p { margin: .35rem 0 .7rem; font-size: .92rem; }
-  .scene-pair summary { cursor: pointer; color: var(--accent); font-weight: 600; }
-  .scene-pair label { display: grid; gap: .25rem; margin: .65rem 0; font-size: .88rem; }
-  .scene-pair > div, .scene-pair input { min-width: 0; }
+  /* Pilot reader */
+  body.reading .topbar { position: static; padding-block: .55rem; font-size: .88rem; }
+  body.reading .wrap { max-width: 94rem; padding-top: 1rem; }
+  .folio, .turn, .byline { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; }
+  .folio { padding-bottom: 1rem; }
+  .folio h1 { font: bold 1.5rem Georgia, serif; margin: 0 auto 0 0; }
+  .folio a, .turn a, .sequence a { text-decoration: none; }
+  .folio a:hover, .turn a:hover { text-decoration: underline; }
+  .folio a { font-size: .87rem; }
+  .desk { display: grid; grid-template-columns: 16rem minmax(0,1fr); border-block: 1px solid var(--border); }
+  .sequence { padding-right: 1rem; }
+  .sequence nav { max-height: max(32rem, 70vh); overflow: auto; scrollbar-width: thin; }
+  .sequence a { display: flex; gap: .6rem; align-items: baseline; padding: .42rem .55rem;
+    line-height: 1.35; font-size: .87rem; color: #d9ded8; border-left: 2px solid transparent; }
+  .sequence a:hover { background: var(--surface); }
+  .sequence a[aria-current] { border-color: var(--accent); background: var(--accent-dim); color: white; }
+  .sequence b, .turn span { font: .8rem monospace; color: var(--muted); }
+  .sequence i { margin-left: auto; color: var(--amber); font-style: normal; }
+  .kicker { font: bold .73rem/1.5 ui-monospace,Consolas,monospace; letter-spacing: .11em; text-transform: uppercase; }
+  .sequence .kicker { color: var(--muted); margin: 1rem 0 .35rem .65rem; }
+  .turn { justify-content: space-between; padding: .68rem 1rem; font-size: .87rem; border-bottom: 1px solid var(--border); }
+  .turn a { min-width: 6rem; }
+  .turn a:last-child { text-align: right; }
+  .turn a:not([href]) { visibility: hidden; }
+  .jump { display: none; }
+  .spread { border-left: 1px solid var(--border); background: #19221f; min-width: 0; }
+  .scene-pair { display: grid; grid-template-columns: 1fr 1fr; min-height: 35rem; }
+  .scene-pair > div { min-width: 0; padding: clamp(1rem,2vw,2rem); }
+  .paper { background: #efece1; color: #242924; }
+  .paper h2 { font: 600 1.65rem/1.15 Georgia,serif; margin: 1.2rem 0 .4rem; text-wrap: balance; }
+  .paper p { line-height: 1.65; margin: .45rem 0 1.35rem; }
+  .paper .kicker, .paper a { color: #386049; }
+  .paper .small { color: #5e6258; }
+  .paper .location { font: italic 1rem Georgia,serif; margin-bottom: 1rem; }
+  .paper .sources { border-top: 1px solid #c6c3b9; padding-top: .85rem; }
+  .pitch form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: .65rem; }
+  .pitch form > * { grid-column: 1 / -1; }
+  .pitch form > label:nth-child(-n+2) { grid-column: auto; min-width: 0; }
+  .pitch form p { margin: .55rem 0; }
+  .pitch .kicker { color: var(--amber); }
+  .scene-idea { margin-top: 1rem; padding-left: .8rem; border-left: 2px solid var(--amber); font-size: .92rem; }
+  .scene-idea p { margin: .25rem 0; }
+  .pitch label { display: grid; gap: .25rem; margin: .52rem 0; font-size: .87rem; }
+  .pitch input, .pitch select, .pitch textarea { min-width: 0; width: 100%; font-size: 1rem; }
+  .pitch textarea { min-height: 7rem; }
+  .pitch .btn { margin: .25rem .2rem .25rem 0; }
+  .dossier { padding: .9rem 0; border-bottom: 1px solid var(--border); }
+  .dossier summary { cursor: pointer; font-size: .94rem; font-weight: 600; color: var(--accent); }
+  .dossier[open] summary { margin-bottom: 1rem; }
+  .dossier .card { background: transparent; border: 0; padding: .4rem; min-width: 0; }
+  .dossier h2 { font-size: 1.05rem; }
+  @media(max-width: 1050px) {
+    .sequence { display: none; }
+    .desk { display: block; }
+    .jump { display: block; flex: 1; min-width: 0; max-width: 26rem; }
+    .spread { border: 0; }
+    body.reading .tabs { order: 3; flex: 1 0 100%; overflow: auto; flex-wrap: nowrap; white-space: nowrap; }
+    body.reading .topbar { gap: .35rem; justify-content: space-between; }
+  }
+  @media(max-width: 720px) {
+    .scene-pair { display: block; }
+    .turn { padding: .55rem; gap: .45rem; }
+    .turn a { min-width: 0; }
+    .turn .jump { order: -1; flex: 1 0 100%; max-width: none; }
+    body.reading #repo-link { display: none; }
+    .folio { gap: .5rem; }
+    .folio .byline { flex-basis: 100%; }
+    .pitch form { display: block; }
+    .pitch input, .pitch select, .pitch textarea { font-size: 16px; }
+  }
 </style>
 </head>
 <body>
@@ -831,53 +894,96 @@ function viewEpisodes() {
   paint();
 }
 
-function sceneWorkspace(ep) {
-  if (!ep.scenes.length) return '';
-  return `<section class="card scene-work">
-    <div class="card-head"><h2>Selected scenes</h2><span class="small">${ep.scenes.length} scenes · working selection</span></div>
-    ${ep.scenes.map((scene, i) => `
-      <article class="grid-2 scene-pair">
-        <div>
-          <div class="small">Original · ${String(i + 1).padStart(2, '0')}</div>
-          <h3>${esc(scene.title)}</h3>
+const sceneDrafts = new Map();
+
+function sceneWorkspace(ep, requested) {
+  const scenes = ep.scenes;
+  const index = Math.max(0, scenes.findIndex(s => s.id === requested));
+  const scene = scenes[index];
+  const number = i => String(i + 1).padStart(2, '0');
+  const href = s => `#episode/${ep.id}/${s.id}`;
+  const link = i => scenes[i] ? `href="${href(scenes[i])}"` : '';
+  const wiki = 'https://breakingbad.fandom.com/wiki/Special:PermanentLink/';
+  return `<section class="desk">
+    <aside class="sequence">
+      <div class="kicker">Scenes · ${scenes.length}</div>
+      <nav aria-label="Scene list">
+        ${scenes.map((s,i) => `
+          ${scenes[i-1]?.act !== s.act ? `<div class="kicker">${esc(s.act)}</div>` : ''}
+          <a href="${href(s)}" ${s === scene ? 'aria-current="step"' : ''}>
+            <b>${number(i)}</b> ${esc(s.title)}
+            ${s.riffs.length ? `<i title="Recorded riffs">${s.riffs.length} riff${s.riffs.length === 1 ? '' : 's'}</i>` : ''}
+          </a>`).join('')}
+      </nav>
+    </aside>
+    <div class="spread">
+      <nav class="turn" aria-label="Scene navigation">
+        <a ${link(index-1)}>← Previous</a>
+        <select class="jump" aria-label="Jump to scene">
+          ${scenes.map((s,i) => `<option value="${href(s)}" ${s === scene ? 'selected' : ''}>${number(i)} · ${esc(s.act)} · ${esc(s.title)}${s.riffs.length ? ' • riff' : ''}</option>`).join('')}
+        </select>
+        <span>${esc(scene.act)}  /  ${number(index)} of ${scenes.length}</span>
+        <a ${link(index+1)}>Next →</a>
+      </nav>
+      <article class="scene-pair">
+        <div class="paper">
+          <div class="kicker">Original · Breaking Bad</div>
+          <h2 aria-live="polite">${esc(scene.title)}</h2>
+          <div class="location">${esc(scene.place)}</div>
           <p>${esc(scene.summary)}</p>
+          <div class="kicker">Keep in mind</div>
+          <p>${esc(scene.thread)}</p>
+          <div class="sources small">Breaking Bad Wiki contributors<br>
+            <a href="${wiki}${ep.wiki_revision}" target="_blank" rel="noopener">Episode recap ↗</a> ·
+            <a href="${wiki}${ep.transcript_revision}" target="_blank" rel="noopener">Transcript ↗</a>
+            ${DATA.local_transcript && location.protocol === 'file:'
+              ? `<br><a href="../wiki/local/pilot-transcript.html#L${scene.line}" target="_blank" rel="noopener">Read this scene offline ↗</a>`
+              : `<br>Archived wikitext · line ${scene.line}`}
+          </div>
         </div>
-        <div>
-          <div class="small">Alternate universe</div>
+        <div class="pitch">
+          <div class="kicker">Alternate universe · Riff on this scene</div>
           ${scene.riffs.map(r => `<div class="scene-idea">
             <strong>${esc(r.title)}</strong> <span class="badge">${esc(r.status)}</span>
             <p>${esc(r.idea)} <a class="small" href="${esc(ghBlob(r.source))}" target="_blank" rel="noopener">Source ↗</a></p>
-          </div>`).join('') || '<p class="muted">No ideas recorded yet.</p>'}
-          <details>
-            <summary>Riff on this scene</summary>
-            <form data-scene="${esc(scene.id)}">
-              <label>Type <select name="kind" required><option value="">Choose a type</option>
+          </div>`).join('')}
+          <form data-scene="${esc(scene.id)}">
+              <label>Type (required) <select name="kind" required><option value="">Choose a type</option>
                 <option>Premise</option><option>Dialogue</option><option>Gag</option><option>Rewrite</option><option>Continuity</option>
               </select></label>
-              <label>Short title <input type="text" name="topic" maxlength="100" required></label>
-              <label>Your idea <textarea name="idea" required maxlength="4000"></textarea></label>
+              <label>Short title (required) <input type="text" name="topic" maxlength="100" required></label>
+              <label>Your idea (required) <textarea placeholder="What would you change here?" name="idea" required maxlength="4000"></textarea></label>
               <label>Later consequences (optional) <input type="text" name="later" maxlength="240"></label>
-              <p class="small">Opens a draft on GitHub. Sign in and choose Create to post a public issue for review. Keep private notes out of the draft.</p>
-              <button type="submit" class="btn btn-primary">Review on GitHub ↗</button>
-              <button type="button" class="btn" data-save>Download draft</button>
+              <p class="small">Drafts stay in this tab until reload. Download to keep a copy. To post publicly, sign in on GitHub and choose Create.</p>
+              <div><button type="submit" class="btn btn-primary">Review on GitHub ↗</button>
+              <button type="button" class="btn" data-save>Download draft</button></div>
               <p role="status" class="small"></p>
             </form>
-          </details>
         </div>
-      </article>`).join('')}
+      </article>
+    </div>
   </section>`;
 }
 
 function bindSceneForms(ep) {
+  const rail = app.querySelector('.sequence nav');
+  const current = rail.querySelector('[aria-current]');
+  rail.scrollTop = current.offsetTop - rail.offsetTop - rail.clientHeight / 3;
+  app.querySelector('.jump').onchange = event => { location.hash = event.target.value; };
   for (const form of app.querySelectorAll('form[data-scene]')) {
     const scene = ep.scenes.find(s => s.id === form.dataset.scene);
     const notice = form.querySelector('[role="status"]');
+    for (const [name,value] of sceneDrafts.get(scene.id) || []) {
+      form.elements.namedItem(name).value = value;
+    }
+    form.oninput = () => sceneDrafts.set(scene.id, new FormData(form));
     function draft() {
       const get = name => form.elements.namedItem(name).value.trim();
       const title = `[${ep.code} · ${scene.id}] ${get('topic')}`;
       const body = `**${ep.code} · ${scene.title}** (${scene.id})\n\nType: ${get('kind')}\n\n${get('idea')}`
         + (get('later') ? `\n\nLater consequences: ${get('later')}` : '');
-      return {title, body};
+      const sceneLink = `https://brdy777.github.io/bb-alternate-uni/#episode/${ep.id}/${scene.id}`;
+      return {title, body: body + `\n\n[Open scene](${sceneLink})`};
     }
     form.querySelector('[data-save]').onclick = () => {
       const {title, body} = draft();
@@ -894,19 +1000,21 @@ function bindSceneForms(ep) {
         notice.textContent = 'This draft is too long for a GitHub link. Download it first, then shorten your pitch.';
         return;
       }
-      notice.textContent = 'Finish posting on GitHub. Your draft stays here until you leave this page.';
+      notice.textContent = 'Finish posting on GitHub. Your draft stays in this tab until reload.';
       window.open(url, '_blank', 'noopener');
     };
   }
 }
 
-function viewEpisodeDetail(id) {
+function viewEpisodeDetail(id, requested) {
   const ep = epById.get(id);
   if (!ep) { viewEpisodes(); return; }
   const idx = DATA.episodes.findIndex(e => e.id === id);
   const prev = idx > 0 ? DATA.episodes[idx - 1] : null;
   const next = idx < DATA.episodes.length - 1 ? DATA.episodes[idx + 1] : null;
 
+  const guide = ep.id === 'bb-s01e01' && ep.scenes.length;
+  document.body.classList.toggle('reading', Boolean(guide));
   const actsHtml = ['Teaser', 'Act I', 'Act II', 'Act III', 'Act IV'].map(act => `
     <div class="act-box">
       <h4>${act}</h4>
@@ -923,7 +1031,24 @@ function viewEpisodeDetail(id) {
     </div>
   ` : '<p class="muted">No recast characters indexed for this episode yet.</p>';
 
-  app.innerHTML = `
+  const header = guide ? `
+    <div class="folio">
+      <a href="#episodes">← Episodes</a>
+      <span class="small">${esc(ep.code)}</span>
+      <h1>${esc(ep.title)}</h1>
+      <div class="byline">
+        <span class="small">Writing · ${esc(stageLabel(ep.status))}</span>
+        <button class="btn btn-sm" id="report-toggle" aria-controls="report" aria-expanded="false">Episode notes</button>
+        <button class="btn btn-sm" id="ep-quick-riff">Episode riff</button>
+      </div>
+    </div>
+    ${sceneWorkspace(ep, requested)}
+    <details class="dossier" id="report">
+      <summary>Episode notes · Story, cast &amp; parody premise</summary>
+      <div class="byline small">${esc(ep.airdate)} · ${ep.open_gaps} open gaps
+        <a href="continuity.html#${ep.id}">Continuity view</a>
+        <a href="${ghEdit(ep.rel_path)}" target="_blank" rel="noopener">Edit episode on GitHub ↗</a>
+      </div>` : `
     <div class="detail-nav">
       <a class="btn btn-sm" href="#episodes">← All 62 Episodes</a>
       ${prev ? `<a class="btn btn-sm" href="#episode/${prev.id}">← ${esc(prev.code)} ${esc(prev.title)}</a>` : ''}
@@ -946,7 +1071,8 @@ function viewEpisodeDetail(id) {
       </div>
     </div>
 
-    ${sceneWorkspace(ep)}
+    `;
+  app.innerHTML = `${header}
     <div class="grid-2">
       <section class="card">
         <h2>Original Breaking Bad Backbone</h2>
@@ -995,10 +1121,23 @@ function viewEpisodeDetail(id) {
         </section>
       </div>
     </div>
+    ${guide ? `</details><div class="folio" style="margin-top:1rem">
+      Follow-through ${episodeChips(ep.follow_up)}
+      ${next ? `<a href="#episode/${next.id}">${esc(next.title)} →</a>` : ''}
+    </div>` : ''}
     ${renderFooter()}
   `;
 
-  bindSceneForms(ep);
+  if (guide) {
+    bindSceneForms(ep);
+    const report = document.getElementById('report');
+    const toggle = document.getElementById('report-toggle');
+    report.ontoggle = () => toggle.setAttribute('aria-expanded', String(report.open));
+    toggle.onclick = () => {
+      report.open = !report.open;
+      if (report.open) report.scrollIntoView();
+    };
+  }
   document.getElementById('ep-quick-riff').onclick = () => openQuickModal({
     topic: `${ep.code} ${ep.title} riffs`,
     episodes: ep.code,
@@ -1333,14 +1472,15 @@ function viewScripts() {
 
 function route() {
   const hash = (location.hash || '#dashboard').slice(1);
-  const [section, param] = hash.split('/');
+  const [section, param, scene] = hash.split('/');
+  document.body.classList.remove('reading');
   const activeTab = section === 'episode' ? 'episodes' : (['dashboard','episodes','casting','gags','sessions','decisions','scripts'].includes(section) ? section : 'dashboard');
 
   document.querySelectorAll('#nav-tabs .tab').forEach(a => {
     a.classList.toggle('active', a.dataset.tab === activeTab);
   });
 
-  if (section === 'episode' && param) viewEpisodeDetail(param);
+  if (section === 'episode' && param) viewEpisodeDetail(param, scene);
   else if (activeTab === 'episodes') viewEpisodes();
   else if (activeTab === 'casting') viewCasting();
   else if (activeTab === 'gags') viewGagsAndLore();

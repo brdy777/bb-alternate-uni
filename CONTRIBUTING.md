@@ -4,10 +4,10 @@ Welcome to the *Breaking Bad* Alternate Universe Writers' Room! Everything here 
 
 ## Try the Pilot
 
-[Open the Pilot](https://brdy777.github.io/bb-alternate-uni/#episode/bb-s01e01) and expand **Riff on this scene**.
+[Open the Pilot](https://brdy777.github.io/bb-alternate-uni/#episode/bb-s01e01) and pick a scene, such as [Birthday breakfast](https://brdy777.github.io/bb-alternate-uni/#episode/bb-s01e01/pilot-breakfast). Read the original and write alongside it.
 Choose a type, add a short title and write your idea. **Download draft** saves a copy on your device.
 **Review on GitHub** sends the draft to GitHub and opens a preview. Sign in and select **Create** to publish a public issue.
-Discuss it there. An editor can then add it to the episode with credit. Leaving the page clears unsaved drafts.
+Discuss it there. An editor can then add it to the episode with credit. Switching scenes keeps drafts in this tab. Reloading or closing it clears them.
 
 ## Pick the easiest way for you
 

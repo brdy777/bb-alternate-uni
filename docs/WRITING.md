@@ -24,7 +24,19 @@ Open a pull request against `brdy777/bb-alternate-uni` on main. After merge, fas
 
 ## Review Pilot ideas
 
-The five scenes are a selection. Their short summaries and proposed ideas are editorial notes.
+The Pilot guide divides the story into 41 writing scenes from teaser through final bedroom exchange.
+The divisions are editorial. Continuous action may have several turning points and a montage can share one entry.
+The locally archived Breaking Bad Wiki [Pilot recap](https://breakingbad.fandom.com/wiki/Special:PermanentLink/198990)
+and [Pilot transcript](https://breakingbad.fandom.com/wiki/Special:PermanentLink/196965) by wiki contributors
+supply the events. Act boundaries follow the transcript, including the cut to the car wash at the end of Act I.
+Each line number is a one-based locator in the archived transcript wikitext (pages.wikitext.splitlines()).
+Two scenes may begin on the same line. The summaries and continuity notes are original editorial writing.
+The guide builds without the wiki database. Keep the raw transcript local.
+To enable offline reading with the January snapshot installed, run `python tools/pilot_transcript.py`,
+then `python tools/review.py`. Open `build/index.html` directly from disk. The generated
+`wiki/local/pilot-transcript.html` stays outside the public build. Its highlighted line marks
+the scene entry point and may include the preceding transition.
+Use #episode/bb-s01e01/pilot-breakfast to share a specific scene. Only the Pilot uses this prototype.
 The linked session and screenplay remain the original sources. New GitHub pitches stay in Issues until an editor
 records them. Discuss changes there, preserve alternatives and cite the writer and issue when incorporating work.
 

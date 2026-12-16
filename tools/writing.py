@@ -41,6 +41,17 @@ def attach_writing(root, episodes):
         validate(scene, path, ("id", "title", "summary"))
         if path.stem not in by_id:
             raise ValueError(f"Unknown episode in {path}")
+        ep = by_id[path.stem]
+        if ep.get("transcript_revision"):
+            previous = ep["scenes"][-1] if ep["scenes"] else None
+            acts = ("Teaser", "Act I", "Act II", "Act III", "Act IV")
+            if (scene.get("act") not in acts
+                    or type(scene.get("line")) is not int or scene["line"] < 1
+                    or any(not isinstance(scene.get(k), str) or not scene[k].strip()
+                           for k in ("place", "thread"))
+                    or previous and (scene["line"] < previous["line"]
+                                     or acts.index(scene["act"]) < acts.index(previous["act"]))):
+                raise ValueError(f"Invalid scene metadata or order for {scene['id']}")
         scene["riffs"] = []
         scenes[scene["id"]] = scene
         by_id[path.stem]["scenes"].append(scene)
