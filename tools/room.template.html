@@ -292,6 +292,7 @@
     <textarea id="qr-body" placeholder="- What if Kuby's fake magic wand actually causes Ted to trip on the rug?&#10;- Dialogue beat..."></textarea>
   </div>
   <div class="hero-actions" style="margin-top:0.8rem">
+    <button class="btn btn-amber" id="qr-synthesize" type="button">Preview organized notes</button>
     <button class="btn btn-primary" id="qr-github-file" type="button">Save as New Session on GitHub</button>
     <button class="btn btn-amber" id="qr-github-issue" type="button">Submit as GitHub Pitch Form</button>
     <button class="btn" id="qr-copy" type="button">Copy Markdown</button>
@@ -513,6 +514,50 @@ function buildSessionMarkdown(writer, topic, epCodes, body) {
   return `---\ndate: ${date}\ntitle: ${topic || 'Writers Room Riff Session'}\nwriters:\n${wYaml}\nepisodes:${eYaml}\nstatus: raw\n---\n\n# ${date} · ${topic || 'Writers Room Riff Session'}\n\n**Writers in the room:** ${writers.join(', ')}\n**Episodes touched:** ${eps.length ? eps.map(e => '`' + e + '`').join(' · ') : '*(General / Lore)*'}\n\n## Raw Riffs & Ideas\n\n${body || '- *(Drop ideas here!)*'}\n\n## Keepers to Slot Elsewhere\n\n- [ ] Slot episode beats into \`episodes/\`\n- [ ] Update \`lore/\` or \`decisions/\` if needed\n`;
 }
 
+function synthesizeRawSession(raw) {
+  if (!raw) return { topic: '', episodes: '', writers: [], body: '' };
+  let text = String(raw);
+  if (/<(?:html|body|article|main|h[1-6]|p|div)\b[^>]*>/i.test(text)) {
+    const doc = new DOMParser().parseFromString(text, 'text/html');
+    doc.querySelectorAll('script,style').forEach(el => el.remove());
+    doc.querySelectorAll('br,p,div,li,h1,h2').forEach(el => el.after('\n'));
+    text = doc.body.textContent;
+  }
+  text = text.replace(/\r\n/g, '\n').trim();
+  const episodes = Array.from(new Set((text.match(/\bS\d{1,2}E\d{1,2}\b/gi) || []).map(e => e.toUpperCase()))).sort();
+  const writers = [];
+  text.split('\n').forEach(line => {
+    const match = line.match(/^\s*(?:\[[^\]]+\]\s*)?(?:M\]\s*)?(?:<)?([A-Za-z][A-Za-z0-9 ._-]{0,39})\s*(?:>|:)/);
+    if (match && !writers.includes(match[1].trim())) writers.push(match[1].trim());
+  });
+  let topic = '';
+  const heading = text.match(/^#{1,6}\s+(.+)$/m);
+  const frontmatterTitle = text.match(/^title:\s*["']?([^"'\r\n]+)/im);
+  if (heading) topic = heading[1].trim();
+  else if (frontmatterTitle) topic = frontmatterTitle[1].trim();
+  else {
+    const first = text.split('\n').find(line => line.trim());
+    if (first && first.replace(/^[*-]\s*/, '').trim().length <= 120) topic = first.replace(/^[*-]\s*/, '').trim();
+  }
+  const lines = [];
+  let blankPending = false;
+  text.split('\n').forEach(line => {
+    line = line.trim();
+    if (!line) {
+      if (lines.length && !blankPending) lines.push('');
+      blankPending = true;
+      return;
+    }
+    blankPending = false;
+    line = line.replace(/^\[\d{1,2}:\d{2}(?:\s+[AP]M)?\]\s*/i, '').replace(/^\d{1,2}:\d{2}(?:\s+[AP]M)?\s*/i, '').replace(/^M\]/, '').replace(/^#{1,6}\s*/, '').trim();
+    if (!line || /^---+$/.test(line) || /^```/.test(line)) return;
+    if (!/^[-*>|]/.test(line)) line = '- ' + line;
+    lines.push(line);
+  });
+  while (lines.length && !lines[lines.length - 1]) lines.pop();
+  return { topic, episodes: episodes.join(', '), writers, body: lines.join('\n') || '- *(No raw notes provided)*' };
+}
+
 function openQuickModal(prefill = {}) {
   document.getElementById('qr-topic').value = prefill.topic || '';
   document.getElementById('qr-episodes').value = prefill.episodes || '';
@@ -542,6 +587,16 @@ function saveToGitHubOrCopy(dirPath, filename, content) {
 
 document.getElementById('quick-riff-btn').onclick = () => openQuickModal();
 document.getElementById('modal-close').onclick = () => modal.close();
+document.getElementById('qr-synthesize').onclick = () => {
+  const input = document.getElementById('qr-body');
+  const result = synthesizeRawSession(input.value);
+  if (!input.value.trim() || !confirm('Apply this formatting? The original will be included below.\n\n' + result.body)) return;
+  if (!document.getElementById('qr-topic').value.trim() && result.topic) document.getElementById('qr-topic').value = result.topic;
+  if (!document.getElementById('qr-episodes').value.trim() && result.episodes) document.getElementById('qr-episodes').value = result.episodes;
+  if (!document.getElementById('qr-writer').value.trim() && result.writers.length) document.getElementById('qr-writer').value = result.writers.join(', ');
+  input.value = result.body + '\n\n## Original input\n\n' + input.value.split('\n').map(line => '    ' + line).join('\n');
+  toast('Raw input synthesized into repository session format!');
+};
 document.getElementById('qr-github-file').onclick = () => {
   const w = document.getElementById('qr-writer').value.trim();
   const t = document.getElementById('qr-topic').value.trim();
@@ -1012,6 +1067,7 @@ function viewSessions() {
           <div class="field"><label for="s-eps">Episodes touched (e.g., S03E01, S03E07, S03E12)</label><input id="s-eps" type="text" placeholder="S03E01, S03E07"></div>
           <div class="field"><label for="s-body">Raw ideas &amp; dialogue bits</label><textarea id="s-body" placeholder="- Idea 1...&#10;- Idea 2..."></textarea></div>
           <div class="hero-actions">
+            <button class="btn btn-amber" id="s-synthesize" type="button">Preview organized notes</button>
             <button class="btn btn-primary" id="s-save-gh" type="button">Open Pre-filled in GitHub to Save</button>
             <button class="btn" id="s-copy" type="button">Copy Markdown</button>
             <button class="btn" id="s-dl" type="button">Download .md</button>
@@ -1058,6 +1114,17 @@ function viewSessions() {
   }
   ['s-writer','s-title','s-eps','s-body'].forEach(id => { document.getElementById(id).oninput = updatePrev; });
   updatePrev();
+  document.getElementById('s-synthesize').onclick = () => {
+    const input = document.getElementById('s-body');
+  const result = synthesizeRawSession(input.value);
+  if (!input.value.trim() || !confirm('Apply this formatting? The original will be included below.\n\n' + result.body)) return;
+    if (!document.getElementById('s-title').value.trim() && result.topic) document.getElementById('s-title').value = result.topic;
+    if (!document.getElementById('s-eps').value.trim() && result.episodes) document.getElementById('s-eps').value = result.episodes;
+    if (!document.getElementById('s-writer').value.trim() && result.writers.length) document.getElementById('s-writer').value = result.writers.join(', ');
+    input.value = result.body + '\n\n## Original input\n\n' + input.value.split('\n').map(line => '    ' + line).join('\n');
+    updatePrev();
+    toast('Raw input synthesized into session Markdown!');
+  };
   document.getElementById('s-save-gh').onclick = () => { const { fname, md } = updatePrev(); saveToGitHubOrCopy('sessions', fname, md); };
   document.getElementById('s-copy').onclick = () => { const { md } = updatePrev(); navigator.clipboard?.writeText(md); toast('Copied session Markdown!'); };
   document.getElementById('s-dl').onclick = () => { const { fname, md } = updatePrev(); downloadText(fname, md); toast(`Downloaded ${fname}`); };
