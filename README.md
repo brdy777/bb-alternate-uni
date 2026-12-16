@@ -55,6 +55,23 @@ A collaborative, **Git-backed writers' room user space** for building the *Break
 
 The repo includes a zero-backend static web hub (`build/index.html`) with a 62-episode progress board, character-filtered episode browser, casting room, gag tracker, Fountain script reader, and built-in **New Riff Session / Decision composers** that open pre-filled directly on GitHub!
 
+Raw chat logs, plain text, JSON, local HTML, or public HTTP(S) planning pages can
+be synthesized into a repository session file. Use the **Preview organized notes**
+button in the hub, or run the zero-dependency CLI:
+
+```powershell
+python tools/synthesize_session.py path\to\chat.txt --write
+Get-Content path\to\raw-notes.txt -Raw | python tools/synthesize_session.py -
+python tools/synthesize_session.py https://example.com/planning-notes --topic "Imported Planning Session" --write
+```
+
+The synthesizer detects episode codes and writer names, normalizes rough notes, and
+creates a complete `sessions/YYYY-MM-DD-short-topic.md` file.
+
+Repeated --write imports receive numbered filenames. Explicit --output paths must be new.
+Review the original input included in each draft for private information before publishing.
+Formatting suggests metadata. Writers select the actual takeaways.
+
 ### Build & Open Locally
 
 From the repository root (Python 3.10+, standard library only):
