@@ -244,6 +244,8 @@
   }
   #pilot-sync:not(:empty) { margin-top: .55rem; }\n  .room-bar { padding-bottom: .7rem; font-size: .86rem; }
   .room-bar input[type=text], #room-key { width: 10rem; padding: .35rem; background: var(--surface); color: inherit; border: 1px solid var(--border); }
+  .reading button:disabled { opacity: .5; cursor: wait; }
+  #room-receipt:not(:empty), .pitch [role=status]:not(:empty) { color: var(--amber); padding-block: .45rem; }
   .room-bar [role=alert] { color: var(--rose); }
   .room-list { padding: 1rem; max-height: 45vh; overflow: auto; background: var(--surface); margin-top: .7rem; }
   .room-list h3 { margin: 0 0 .35rem; }
@@ -975,7 +977,7 @@ function sceneWorkspace(ep, requested) {
               <label>Short title (required) <input type="text" name="topic" maxlength="100" required></label>
               <label>Your idea (required) <textarea placeholder="What would you change here?" name="idea" required maxlength="4000"></textarea></label>
               <label>Later consequences (optional) <input type="text" name="later" maxlength="240"></label>
-              <p class="small">Drafts stay in this tab until reload. Download to keep a copy. ${room.sync ? 'Submit only material ready to share publicly.' : liveRoom ? 'Submitted ideas and credit go into the room files.' : 'To post publicly, sign in on GitHub and choose Create.'}</p>
+              <p class="small">${ROOM_MODE === 'local' ? 'Unsent drafts stay on this browser. Clear the fields to remove a draft.' : 'Download to keep a copy before reloading.'} ${room.sync ? 'Submit only material ready to share publicly.' : liveRoom ? 'Submitted ideas and credit go into the room files.' : 'To post publicly, sign in on GitHub and choose Create.'}</p>
               <div><button type="submit" class="btn btn-primary">${liveRoom ? 'Submit riff' : 'Review on GitHub ↗'}</button>
               <button type="button" class="btn" data-save>Download draft</button></div>
               <p role="status" class="small"></p>
@@ -994,10 +996,19 @@ function bindSceneForms(ep) {
   for (const form of app.querySelectorAll('form[data-scene]')) {
     const scene = ep.scenes.find(s => s.id === form.dataset.scene);
     const notice = form.querySelector('[role="status"]');
-    for (const [name,value] of sceneDrafts.get(scene.id) || []) {
-      form.elements.namedItem(name).value = value;
+    const saved = keepDraft(sceneDrafts,scene.id);
+    if (saved) {
+      for (const name of ['topic','idea','kind','later']) {
+        form.elements.namedItem(name).value = saved[name] || '';
+      }
+      notice.textContent = draftLabel();
     }
-    form.oninput = () => sceneDrafts.set(scene.id, new FormData(form));
+    form.oninput = () => {
+      const fields = Object.fromEntries(new FormData(form));
+      const hasText = Object.values(fields).some(Boolean);
+      keepDraft(sceneDrafts,scene.id,hasText ? fields : null);
+      notice.textContent = hasText ? draftLabel() : '';
+    };
     function draft() {
       const get = name => form.elements.namedItem(name).value.trim();
       const title = `[${ep.code} · ${scene.id}] ${get('topic')}`;

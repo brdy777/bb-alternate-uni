@@ -17,14 +17,70 @@ if (liveRoom) {
   room.writer = sessionStorage.getItem('pilotWriter') || (sessionStorage.getItem('pilotRole') === 'editor' ? 'brdy777' : 'Guest');
 }
 
+// The local launcher has a dedicated origin. Never persist shared-site drafts
+// or credentials here. The in-memory maps still work when storage is blocked.
+function keepDraft(map, id, value) {
+  const key = 'pilot-draft-v1:' + (map === sceneDrafts ? 'scene:' : 'review:') + id;
+  const persistent = ROOM_MODE === 'local';
+  try {
+    if (value === undefined) {
+      if (persistent && !map.has(id)) {
+        const saved = JSON.parse(localStorage.getItem(key));
+        if (saved && typeof saved === 'object') map.set(id, saved);
+      }
+    } else if (value === null) {
+      map.delete(id);
+      if (persistent) localStorage.removeItem(key);
+    } else {
+      map.set(id, value);
+      if (persistent) localStorage.setItem(key, JSON.stringify(value));
+    }
+  } catch {
+    room.storageError = true;
+  }
+  return map.get(id);
+}
+
+function draftLabel() {
+  return ROOM_MODE === 'local' && !room.storageError
+    ? 'Draft on this browser only. Not submitted.'
+    : 'Draft in this tab only. Copy it before reloading.';
+}
+
+function lockRoomControls() {
+  if (!liveRoom) return;
+  for (const control of app.querySelectorAll('form[data-scene] [type=submit], [data-review] button, [data-refresh], [data-switch]')) {
+    control.disabled = room.busy || (!room.revision && !control.hasAttribute('data-refresh'));
+  }
+  for (const button of app.querySelectorAll('.room-bar button')) button.disabled = room.busy;
+  for (const field of app.querySelectorAll('[data-review] textarea, form[data-scene] input, form[data-scene] select, form[data-scene] textarea, #room-writer')) {
+    field.disabled = room.busy;
+  }
+  const status = app.querySelector('#room-receipt');
+  if (status) status.textContent = room.busy ? room.progress : room.receipt || '';
+}
+
+function verifySave(data, result) {
+  const row = result.rows.find(r=>r.id === result.changed);
+  const action = data.action;
+  const valid = row && result.revision && row.history?.at(-1)?.action === action &&
+    (action === 'submit' ? row.scene === data.scene && row.idea === data.idea.trim() && row.status === 'proposed'
+      : row.id === data.id && (action !== 'incorporate' ||
+        (row.status === 'incorporated' && row.beat === data.beat.trim())));
+  if (!valid) throw new Error('Save unconfirmed. Refresh and check the review queue before retrying.');
+  const label = action === 'incorporate' ? 'Added to the Pilot sheet' :
+    action === 'submit' ? 'Submitted for review' : 'Review saved';
+  return `${label} locally · ${row.title} · ${row.status}`;
+}
+
 function syncBar() {
   if (!room.sync) return '';
   const {state,detail,last,pending} = room.sync;
   const events = pilot.scenes.flatMap(s=>s.riffs.flatMap(r=>(r.history||[]).map(h=>({...h,scene:s.title,title:r.title}))));
   const recent = events.sort((a,b)=>b.at.localeCompare(a.at)).slice(0,8);
   return `<div class="byline small" role="status">
-    <button class="btn btn-sm" data-activity aria-expanded="${!!room.activity}">${esc(state)}${pending ? ' · '+pending+' pending' : ''}</button>
-    <span>${esc(detail)}${room.stale ? ' New writing available. Select Refresh.' : ''}</span>
+    <button class="btn btn-sm" data-activity aria-expanded="${!!room.activity}">GitHub · ${esc(state)}${pending ? ' · '+pending+' pending' : ''}</button>
+    <span>${state === 'Synced' ? 'Committed files match main.' : esc(detail)}${room.stale ? ' New writing available. Select Refresh.' : ''}</span>
     <button class="btn btn-sm" data-sync>Sync now</button>
     </div><div class="small">Public on GitHub · Riffs, comments, decisions and credits publish automatically.</div>${room.activity ? `<div class="room-list small">
       Last successful sync · ${last ? esc(new Date(last).toLocaleString()) : 'Waiting for GitHub'}
@@ -78,6 +134,7 @@ function roomBar() {
     <button class="btn btn-sm" data-panel="draft">Episode draft (${draft.length})</button>
     </div>
     <div id="pilot-sync">${syncBar()}</div>
+    <div id="room-receipt" role="status"></div>
     <div role="alert">${esc(room.error)}</div>
     ${room.panel === 'queue' ? `<div class="room-list"><h3>Review queue</h3>
       ${pending.length ? pending.map(queueItem).join('') : 'All caught up.'}
@@ -130,8 +187,14 @@ function repaintRoom() {
 }
 
 async function roomRequest(data) {
-  if (room.busy) return;
+  if (room.busy) {
+    toast('Wait for the room to finish, then try again.');
+    return;
+  }
   room.busy = true;
+  room.progress = data.action === 'read' ? 'Loading the room…' : 'Saving…';
+  if (data.action !== 'read') room.receipt = '';
+  lockRoomControls();
   room.error = '';
   const key = room.writerView && !room.sync ? '' : sessionStorage.getItem('pilotKey');
   try {
@@ -144,18 +207,20 @@ async function roomRequest(data) {
     }
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'Could not save.');
+    if (data.action !== 'read') room.receipt = verifySave(data, result);
     for (const s of pilot.scenes) s.riffs = result.rows.filter(r=>r.scene===s.id);
     Object.assign(room,{sync:result.sync,stale:false,revision:result.revision,name:result.name,editor:result.editor});
     if (data.action !== 'read') {
-      if (data.action==='submit') sceneDrafts.delete(data.scene);
-      reviewDrafts.delete(data.id);
+      if (data.action==='submit') keepDraft(sceneDrafts, data.scene, null);
+      if (data.id) keepDraft(reviewDrafts, data.id, null);
       room.focus = result.changed;
       room.panel = '';
       toast(data.action==='incorporate' ? 'Added to the Pilot sheet.' :
           data.action==='submit' ? 'Submitted for review.' : 'Review saved.');
     }
   } catch (error) {
-    room.error = error.message || 'Cannot reach the room. Your draft is still here.';
+    room.error = (data.action === 'read' ? '' : 'Save not confirmed. ') + error.message;
+    if (!room.revision) room.sync = null;
   } finally {
     room.busy = false;
     repaintRoom();
@@ -163,6 +228,7 @@ async function roomRequest(data) {
 }
 
 function bindRoom() {
+  lockRoomControls();
   const bar = app.querySelector('.room-bar');
   const writer = bar.querySelector('#room-writer');
   if (writer) writer.onchange = () => {
@@ -210,17 +276,28 @@ function bindRoom() {
     const id = box.dataset.review;
     const note = box.querySelector('[name=note]');
     const wording = box.querySelector('[name=wording]');
-    const buffer = reviewDrafts.get(id);
+    const info = document.createElement('div');
+    info.className = 'small';
+    info.setAttribute('role','status');
+    box.prepend(info);
+    const buffer = keepDraft(reviewDrafts,id);
     if (buffer) {
+      info.textContent = draftLabel();
       note.value = buffer.note;
       if (wording && buffer.text !== undefined) wording.value = buffer.text;
     }
-    box.oninput = () => reviewDrafts.set(id,{note:note.value,text:wording?.value});
+    box.oninput = () => {
+      keepDraft(reviewDrafts,id,{note:note.value,text:wording?.value});
+      info.textContent = draftLabel();
+    };
     box.onclick = event => {
       const action = event.target.dataset.action;
       if (!action || room.busy) return;
       room.focus = id;
-      if (action==='incorporate' && !confirm('Add this wording to the Pilot episode sheet with writer credit?')) return;
+      if (action==='incorporate' && !confirm('Add this wording to the Pilot episode sheet with writer credit?')) {
+        info.textContent = 'Incorporation cancelled. The Pilot sheet is unchanged.';
+        return;
+      }
       roomRequest({action,id,note:note.value,beat:action==='incorporate'?wording.value:undefined,
                    idea:action==='revise'?wording.value:undefined});
     };
