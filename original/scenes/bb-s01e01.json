@@ -1,27 +1,371 @@
 [
   {
+    "id": "pilot-flight",
+    "act": "Teaser",
+    "line": 16,
+    "title": "Runaway RV",
+    "place": "New Mexico desert",
+    "summary": "A pair of trousers floats down onto a dirt track. An RV barrels through the frame, its driver in underwear, his passenger slumped beside him. Two more men slide around in back before the vehicle runs off the road.",
+    "thread": "Keep the four occupants straight. Only the driver is awake when the RV stops."
+  },
+  {
     "id": "pilot-desert",
-    "title": "Desert cold open",
-    "summary": "Walt records a farewell beside the stranded RV. Approaching sirens give him little time to decide what to do next."
+    "act": "Teaser",
+    "line": 22,
+    "title": "A farewell on tape",
+    "place": "Roadside",
+    "summary": "The driver hears sirens, grabs a camcorder and identifies himself as Walter White. He leaves his family a goodbye, sets the camera beside his wallet and steps into the road.",
+    "thread": "Walt expects the police. The audience has heard the same evidence he has."
+  },
+  {
+    "id": "pilot-dawn",
+    "act": "Act I",
+    "line": 70,
+    "title": "Awake at 5:02",
+    "place": "White house",
+    "summary": "Three weeks earlier, Walt gets up beside a sleeping, pregnant Skyler. He coughs through an early workout. A plaque nearby connects his old research to a Nobel Prize.",
+    "thread": "The plaque gives Walt a past that nobody at the birthday table mentions."
   },
   {
     "id": "pilot-breakfast",
+    "act": "Act I",
+    "line": 70,
     "title": "Birthday breakfast",
-    "summary": "The story rewinds to Walt’s fiftieth birthday. A quiet breakfast establishes the family’s everyday routine."
+    "place": "Kitchen",
+    "summary": "Skyler spells out 50 in veggie bacon. Walt Jr. objects to the substitution while his father tries to give it a chance. Skyler wants Walt home on time for once.",
+    "thread": "The family has a routine for birthdays. Skyler’s request also sets a deadline for his second job."
+  },
+  {
+    "id": "pilot-arrival",
+    "act": "Act I",
+    "line": 178,
+    "title": "Two ways into school",
+    "place": "School parking lot",
+    "summary": "Walt parks close to the entrance. He checks whether Junior needs help. Junior is ready to go on his own, and father and son split up for the day.",
+    "thread": "Junior wants room to manage for himself. Remember that when Walt steps in at the clothing store."
+  },
+  {
+    "id": "pilot-class",
+    "act": "Act I",
+    "line": 196,
+    "title": "The lesson on change",
+    "place": "Chemistry classroom",
+    "summary": "Walt comes alive demonstrating how substances change. Chad keeps talking to his girlfriend and makes a performance of returning to his seat. Walt retreats to the textbook.",
+    "thread": "Chad has already learned how little it takes to derail his teacher."
   },
   {
     "id": "pilot-car-wash",
-    "title": "After school at the car wash",
-    "summary": "Walt takes on extra duties at his second job. A student sees him working there, bringing the two sides of his day together."
+    "act": "Act I",
+    "line": 244,
+    "title": "A second shift",
+    "place": "A1A Car Wash",
+    "summary": "After a quiet stretch of school paperwork, Walt works the register. Bogdan sends him outside to cover for an absent worker despite their agreement about his duties.",
+    "thread": "Walt gives in even though he promised to get home. The next time Bogdan calls for him, the answer changes."
+  },
+  {
+    "id": "pilot-tires",
+    "act": "Act II",
+    "line": 284,
+    "title": "Chad gets a picture",
+    "place": "Wash bay",
+    "summary": "Walt looks up from cleaning a wheel to find Chad and his girlfriend enjoying the sight of their teacher on his knees. Chad has a camera out.",
+    "thread": "A private humiliation can now travel back to school."
+  },
+  {
+    "id": "pilot-drive",
+    "act": "Act II",
+    "line": 299,
+    "title": "The glove box",
+    "place": "Pontiac Aztek",
+    "summary": "On the way home Walt tries to put away the parking placard. The glove compartment refuses to stay shut, no matter how often he slams it.",
+    "thread": "Give Walt a moment alone to let the frustration show before he has to smile."
+  },
+  {
+    "id": "pilot-party",
+    "act": "Act II",
+    "line": 302,
+    "title": "Everybody’s here",
+    "place": "White house",
+    "summary": "Walt walks into a surprise party. Hank takes center stage, entertains Junior and gets a laugh at the birthday boy’s expense.",
+    "thread": "Junior gravitates toward his uncle. Walt watches someone else command his own living room."
+  },
+  {
+    "id": "pilot-news",
+    "act": "Act II",
+    "line": 407,
+    "title": "Money on the news",
+    "place": "Living room",
+    "summary": "Hank turns on a local report about his DEA bust. Walt zeroes in on the pile of seized cash. Hank offers to take him along on a future raid.",
+    "thread": "The offer predates the diagnosis. Walt can call Hank later without having to explain why."
+  },
+  {
+    "id": "pilot-auction",
+    "act": "Act II",
+    "line": 482,
+    "title": "An auction in bed",
+    "place": "Bedroom",
+    "summary": "Skyler keeps one eye on an online auction while the couple try to spend a little birthday time together. The winning bid gets her full attention.",
+    "thread": "This is the baseline for their last scene together."
+  },
+  {
+    "id": "pilot-collapse",
+    "act": "Act II",
+    "line": 581,
+    "title": "Down on the job",
+    "place": "A1A Car Wash",
+    "summary": "On another shift a coughing fit brings Walt to the ground. He leaves work in an ambulance.",
+    "thread": "Someone outside the family has now seen how sick he is."
+  },
+  {
+    "id": "pilot-ambulance",
+    "act": "Act II",
+    "line": 584,
+    "title": "Can I get out here?",
+    "place": "Ambulance",
+    "summary": "Walt worries aloud about insurance and wants to cut the trip short. The medic listens to his breathing and asks about smoking.",
+    "thread": "Walt is already counting the cost before he has a diagnosis."
   },
   {
     "id": "pilot-diagnosis",
-    "title": "The diagnosis",
-    "summary": "Walt learns he has cancer. He keeps the news from Skyler while weighing what will happen to his family."
+    "act": "Act II",
+    "line": 617,
+    "title": "Mustard on a coat",
+    "place": "Hospital",
+    "summary": "After a scan, Walt struggles to take in the doctor’s words. He can repeat the prognosis for his inoperable lung cancer, but what holds his attention is a spot of mustard.",
+    "thread": "Walt knows how little time he may have. Skyler still expects an ordinary day."
+  },
+  {
+    "id": "pilot-credit",
+    "act": "Act II",
+    "line": 641,
+    "title": "The wrong card",
+    "place": "White house",
+    "summary": "Skyler is sorting out a charge on the credit card they try to avoid. When she asks about his day, Walt gives her the shortest possible reassurance.",
+    "thread": "They share the bills. Only one of them knows what is coming."
+  },
+  {
+    "id": "pilot-quit",
+    "act": "Act II",
+    "line": 677,
+    "title": "Walt walks out",
+    "place": "A1A Car Wash",
+    "summary": "Bogdan wants Walt back outside. This time Walt lets loose at his boss and walks out in front of everyone.",
+    "thread": "The family has lost a paycheck before Skyler has heard about the illness."
+  },
+  {
+    "id": "pilot-matches",
+    "act": "Act II",
+    "line": 719,
+    "title": "A call by the pool",
+    "place": "Backyard",
+    "summary": "Walt watches matches burn and drops them into the water. He picks up the phone and asks Hank about that ride-along.",
+    "thread": "Hank hears a birthday offer being taken up. Walt has a reason to keep the call casual."
+  },
+  {
+    "id": "pilot-raid",
+    "act": "Act II",
+    "line": 728,
+    "title": "Waiting for the bust",
+    "place": "DEA vehicle",
+    "summary": "Hank and Gomez pass the time speculating about their suspect. Walt listens as the agents explain the nickname they are looking for and prepare to move in.",
+    "thread": "The nickname will mean more to Walt once he sees a license plate."
+  },
+  {
+    "id": "pilot-bust",
+    "act": "Act II",
+    "line": 788,
+    "title": "One arrest",
+    "place": "Raid site",
+    "summary": "The team enters the house and arrests Emilio. Walt wants to see the lab. Hank and Gomez leave him in the vehicle while they check inside.",
+    "thread": "The agents have one suspect in custody and an unguarded witness across the street."
   },
   {
     "id": "pilot-ride-along",
-    "title": "Hank’s ride-along",
-    "summary": "Walt recognizes his former student Jesse during a ride-along with Hank. The encounter gives Walt a possible way to provide for his family."
+    "act": "Act II",
+    "line": 830,
+    "title": "A familiar face",
+    "place": "House next door",
+    "summary": "A young man climbs out of a neighboring window, scrambles into his clothes and spots Walt. It is Jesse Pinkman, a former student. Walt lets him drive away.",
+    "thread": "Recognition goes both ways. Walt can find Jesse, and Jesse knows Walt was with the DEA."
+  },
+  {
+    "id": "pilot-offer",
+    "act": "Act II",
+    "line": 866,
+    "title": "An unwanted partner",
+    "place": "Jesse’s driveway",
+    "summary": "Walt turns up at night and identifies Jesse by the car he has tried to hide. He offers his chemistry expertise in exchange for Jesse’s connections. Refusal means being turned in.",
+    "thread": "Jesse has just lost a partner. His new one starts the relationship with a threat."
+  },
+  {
+    "id": "pilot-sisters",
+    "act": "Act II",
+    "line": 932,
+    "title": "Marie takes inventory",
+    "place": "White house",
+    "summary": "Skyler and Marie sort through items to sell. Marie moves from critiquing Skyler’s writing ambitions to asking why Walt has gone so quiet. Skyler puts it down to turning fifty.",
+    "thread": "Marie notices the change from outside the marriage. Skyler already has an explanation that fits."
+  },
+  {
+    "id": "pilot-supplies",
+    "act": "Act III",
+    "line": 1005,
+    "title": "Borrowed from school",
+    "place": "School storeroom",
+    "summary": "Walt boxes up school equipment and carries it out to his car. The classroom has become a source of supplies for his secret venture.",
+    "thread": "Missing school property leaves a trail back to Walt’s day job."
+  },
+  {
+    "id": "pilot-trunk",
+    "act": "Act III",
+    "line": 1005,
+    "title": "Teacher and student again",
+    "place": "Jesse’s driveway",
+    "summary": "Walt opens the trunk. Jesse’s excitement fades as Walt corrects him on the equipment and insists on doing things his way.",
+    "thread": "Walt still talks to Jesse as a pupil even though he needs him as a partner."
+  },
+  {
+    "id": "pilot-garage",
+    "act": "Act III",
+    "line": 1071,
+    "title": "Where can they work?",
+    "place": "Jesse’s garage",
+    "summary": "Jesse wants the boxes out of his home. Neither man will volunteer his house, so Jesse suggests a camper he knows is for sale.",
+    "thread": "The RV solves a disagreement about whose home is at risk. They still have to pay for it."
+  },
+  {
+    "id": "pilot-savings",
+    "act": "Act III",
+    "line": 1101,
+    "title": "Everything in the bank",
+    "place": "Credit union",
+    "summary": "Walt hands over his savings. Jesse says the asking price is higher and presses his former teacher about the sudden career change. Walt describes a new sense of being alive.",
+    "thread": "Jesse gets the money and responsibility for the purchase. He gets no explanation about cancer."
+  },
+  {
+    "id": "pilot-jeans",
+    "act": "Act III",
+    "line": 1146,
+    "title": "Trying on jeans",
+    "place": "Fitting room",
+    "summary": "Junior struggles with a pair of jeans and Walt helps him finish getting dressed. Outside the stall a group of teenagers starts imitating Junior.",
+    "thread": "The family hears the taunting together. Junior has to watch how his parents respond."
+  },
+  {
+    "id": "pilot-bullies",
+    "act": "Act III",
+    "line": 1170,
+    "title": "The other entrance",
+    "place": "Clothing store",
+    "summary": "Walt stops Skyler from confronting the group, disappears and comes back through the front. He knocks the loudest boy down and dares him to fight. The group backs off.",
+    "thread": "Skyler and Junior witness the same sudden defiance that cost Walt his second job."
+  },
+  {
+    "id": "pilot-camp",
+    "act": "Act III",
+    "line": 1257,
+    "title": "The clothes come off",
+    "place": "Desert campsite",
+    "summary": "The partners have their RV. Walt hangs his clothes outside to keep them free of odors. Jesse finds the spectacle too good to waste and starts filming.",
+    "thread": "Now the opening outfit and the camcorder have ordinary explanations. The farewell is still ahead."
+  },
+  {
+    "id": "pilot-batch",
+    "act": "Act III",
+    "line": 1317,
+    "title": "A new respect",
+    "place": "Inside the RV",
+    "summary": "Their first batch turns out better than Jesse expected. For once the student is openly impressed by what his teacher can do.",
+    "thread": "Walt has proved his value to Jesse. The quality will also make it hard to pass the work off as Jesse’s."
+  },
+  {
+    "id": "pilot-sample",
+    "act": "Act III",
+    "line": 1341,
+    "title": "A sample for Krazy-8",
+    "place": "Krazy-8’s house",
+    "summary": "Jesse brings a sample to a distributor. Krazy-8 wants to know who made it and says Emilio thinks Jesse informed on him. Emilio comes downstairs, already out on bail.",
+    "thread": "Jesse expected a sale. Instead he has to account for both his escape and the new product."
+  },
+  {
+    "id": "pilot-visitors",
+    "act": "Act III",
+    "line": 1422,
+    "title": "Unexpected buyers",
+    "place": "Desert campsite",
+    "summary": "Walt is alone when Jesse returns with Krazy-8 and Emilio. Krazy-8 offers cash and a possible deal. Emilio takes a closer look at Walt.",
+    "thread": "The two visitors bring competing readings of Walt. One sees talent and the other remembers the raid."
+  },
+  {
+    "id": "pilot-recognized",
+    "act": "Act III",
+    "line": 1443,
+    "title": "A witness from the raid",
+    "place": "Beside the RV",
+    "summary": "Emilio recognizes Walt and suspects a setup. Jesse tries to run and knocks himself out. Cornered, Walt offers to demonstrate his work in exchange for their lives.",
+    "thread": "Jesse misses the bargain and everything that happens inside the RV."
+  },
+  {
+    "id": "pilot-ember",
+    "act": "Act IV",
+    "line": 1488,
+    "title": "A cigarette outside",
+    "place": "Inside the RV",
+    "summary": "Emilio restrains Jesse and joins Krazy-8 to watch Walt. A cigarette tossed out the window catches the dry grass alight.",
+    "thread": "The fire has a separate cause from the danger inside. It decides who is coming down the road."
+  },
+  {
+    "id": "pilot-escape",
+    "act": "Act IV",
+    "line": 1506,
+    "title": "Walt gets out",
+    "place": "RV doorway",
+    "summary": "Walt turns the demonstration against his captors. He slips outside, holding the door shut until the men inside succumb to fumes.",
+    "thread": "Walt has seconds to act. He never checks whether either man is still alive."
+  },
+  {
+    "id": "pilot-fire",
+    "act": "Act IV",
+    "line": 1515,
+    "title": "The grass is burning",
+    "place": "Desert campsite",
+    "summary": "Walt frees the unconscious Jesse and spots the spreading fire. He gives up trying to put it out and gets Jesse into the passenger seat.",
+    "thread": "The fire forces them to leave in the RV with the two men still inside."
+  },
+  {
+    "id": "pilot-return",
+    "act": "Act IV",
+    "line": 1518,
+    "title": "Back to the opening",
+    "place": "Dirt track",
+    "summary": "Walt speeds away. His trousers fly loose, the contents of the RV tumble and he loses control. The story catches up to the roadside farewell.",
+    "thread": "The same images now account for all four men. Only the destination of the sirens remains a mystery."
+  },
+  {
+    "id": "pilot-sirens",
+    "act": "Act IV",
+    "line": 1521,
+    "title": "The trucks pass by",
+    "place": "Roadside",
+    "summary": "Convinced he is about to be caught, Walt attempts suicide and survives. Fire engines race past him toward the brush fire. Jesse comes to and asks what happened.",
+    "thread": "Walt’s assumption was wrong. The immediate danger has passed, but the men in the RV are still their problem."
+  },
+  {
+    "id": "pilot-laundry",
+    "act": "Act IV",
+    "line": 1536,
+    "title": "Cash in the dryer",
+    "place": "White house",
+    "summary": "Back home, Walt gathers the bills he has put through the dryer. The desert is suddenly a long way from this household chore.",
+    "thread": "The money is in the house now. Skyler still has no account of where he went."
+  },
+  {
+    "id": "pilot-home",
+    "act": "Act IV",
+    "line": 1539,
+    "title": "Back beside Skyler",
+    "place": "Bedroom",
+    "summary": "Skyler asks about his absence. Walt avoids the question and initiates sex with an unfamiliar confidence that catches her off guard.",
+    "thread": "Skyler ends the episode certain something has changed. Walt has told her neither about the cancer nor about Jesse."
   }
 ]
