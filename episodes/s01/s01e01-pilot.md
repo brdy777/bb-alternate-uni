@@ -90,3 +90,13 @@ Establish the deadpan prestige tone colliding with our recast universe: Walt Jr.
 - [Decision 003 · Hank Casting Variants](../../decisions/003-hank-casting-variants.md)
 - [Draft Script · walt-jr-switch.fountain](../../parody/scripts/walt-jr-switch.fountain)
 - [Side-by-Side Review · walt-jr-switch.json](../../parody/reviews/walt-jr-switch.json)
+
+
+## Reviewed scene draft
+
+<!-- pilot-riff riff-c9a58ed745a93e95eb6efe4e -->
+
+### Act I · Birthday breakfast
+
+    The other half of the toast — Codex · edited by Codex
+    Junior takes a bite as Cavill. Cut to Momoa chewing. Skyler studies him for a long second, then turns the toast over. “You missed the buttered side.”

@@ -31,7 +31,7 @@
     "idea": "Junior takes a bite as Cavill. Cut to Momoa chewing. Skyler studies him for a long second, then turns the toast over. “You missed the buttered side.”",
     "later": "",
     "author": "Codex",
-    "status": "accepted",
+    "status": "incorporated",
     "source": "contributions/pilot.json",
     "created": "2026-12-16T13:36:06+00:00",
     "history": [
@@ -46,7 +46,15 @@
         "at": "2026-12-16T13:36:13+00:00",
         "action": "accepted",
         "note": "The matching bite carries the cut. Skyler’s pause lets us expect a reaction to the recast, then her line brings us back to breakfast. Keep the swap unacknowledged."
+      },
+      {
+        "by": "Codex",
+        "at": "2026-12-16T13:36:23+00:00",
+        "action": "incorporate",
+        "note": ""
       }
-    ]
+    ],
+    "beat": "Junior takes a bite as Cavill. Cut to Momoa chewing. Skyler studies him for a long second, then turns the toast over. “You missed the buttered side.”",
+    "editor": "Codex"
   }
 ]
