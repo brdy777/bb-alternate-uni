@@ -1,0 +1,179 @@
+// Embedded in the generated HTML. Only the Pilot server enables writes.
+const ROOM_MODE = "static";
+if (ROOM_MODE === 'shared') DATA.has_wiki_index = DATA.has_catalog = false;
+const liveRoom = ROOM_MODE !== 'static';
+const pilot = epById.get('bb-s01e01');
+const room = {revision:'', editor:false, busy:false, error:'', name:'', focus:'', panel:''};
+const reviewDrafts = new Map();
+if (liveRoom) {
+  const [path, query] = location.hash.split('?');
+  const key = new URLSearchParams(query).get('editor');
+  if (key && ROOM_MODE === 'local') {
+    sessionStorage.setItem('pilotKey', key);
+    history.replaceState(null, '', path);
+  }
+  room.writer = sessionStorage.getItem('pilotWriter') || (sessionStorage.getItem('pilotKey') ? 'brdy777' : 'Guest');
+}
+
+function roomBar() {
+  const list = pilot.scenes.flatMap(s => s.riffs.map(r => ({s,r})));
+  const pending = list.filter(({r}) => ['proposed','discussing','accepted','changes-requested'].includes(r.status));
+  const draft = list.filter(({r}) => r.status === 'incorporated');
+  const shared = ROOM_MODE === 'shared';
+  const key = liveRoom && sessionStorage.getItem('pilotKey');
+  return `<section class="room-bar">
+    <div class="byline">
+    ${liveRoom ? `
+      ${shared ? room.revision ? `<b>${esc(room.name)}</b><button class="btn btn-sm" data-signout>Sign out</button>`
+        : '<input aria-label="Access code" type="password" placeholder="Room access code" id="room-key">'
+        : `<label>Credit <input type="text" id="room-writer" maxlength="60" value="${esc(room.writer)}"></label>`}
+      <span class="small">${room.revision ? room.editor ? 'Editor' : 'Writer' : 'Disconnected'}</span>
+      ${!shared && key ? `<button class="btn btn-sm" data-switch>${room.editor ? 'Writer view' : 'Editor view'}</button>` : ''}
+      <button class="btn btn-sm" data-refresh>${shared && !room.revision ? 'Join room' : 'Refresh'}</button>
+      ` : '<span class="small">Open Writers Room.cmd for direct submission and review.</span>'}
+    <button class="btn btn-sm" data-panel="queue">Review queue (${pending.length})</button>
+    <button class="btn btn-sm" data-panel="draft">Episode draft (${draft.length})</button>
+    </div>
+    <div role="alert">${esc(room.error)}</div>
+    ${room.panel === 'queue' ? `<div class="room-list"><h3>Review queue</h3>
+      ${pending.length ? pending.map(queueItem).join('') : 'All caught up.'}
+      <details><summary>Other decisions (${list.length-pending.length})</summary>
+        ${list.filter(item=>!pending.includes(item)).map(queueItem).join('')}</details></div>` : ''}
+    ${room.panel === 'draft' ? `<div class="room-list"><h3>Pilot · Reviewed scene draft</h3>
+      ${draft.map(({r,s})=>`<article>${queueItem({r,s})}<p>${esc(r.beat)}</p>
+        <small>Edited by ${esc(r.editor)}</small></article>`).join('') || 'Incorporated scenes will appear here in story order.'}</div>` : ''}
+    </section>`;
+}
+
+function queueItem({r,s}) {
+  return `<button class="queue-item" data-open="${esc(r.id)}"><span>${esc(s.act)} · ${esc(s.title)}</span>
+    <strong>${esc(r.title)}</strong> ${esc(r.author || 'Room archive')} · ${esc(r.status)}</button>`;
+}
+
+function riffCard(r) {
+  const current = r.revisionText || r.idea;
+  const revise = r.status === 'changes-requested' && r.author === room.name;
+  const edit = room.editor && r.status !== 'incorporated';
+  const accepted = r.status === 'accepted';
+  const actions = [['accepted','Accept'],['changes-requested','Request changes'],['saved','Save for later'],
+    ['alternate','Keep as alternate'],['declined','Decline'],['discussing','Discuss']];
+  return `<div class="scene-idea" id="${esc(r.id)}">
+    <strong>${esc(r.title)}</strong> <span class="badge">${esc(r.status)}</span>
+    <div class="small">${esc(r.kind || 'Riff')} · ${esc(r.author || 'Room archive')}
+      ${r.source !== 'contributions/pilot.json' ? `<a href="${esc(ghBlob(r.source))}" target="_blank" rel="noopener">Source ↗</a>` : ''}</div>
+    <p>${esc(r.beat || current)}</p>
+    ${r.later ? `<p class="small">Later · ${esc(r.later)}</p>` : ''}
+    <details ${room.focus === r.id ? 'open' : ''}><summary>${liveRoom ? 'Review & discussion' : 'History'}</summary>
+      ${r.beat || r.revisionText ? `<p>Original · ${esc(r.idea)}</p>` : ''}
+      ${(r.history||[]).map(h=>`<p class="small"><b>${esc(h.by)}</b> · ${esc(h.action)} · ${esc(h.at.slice(0,10))}
+        ${esc([h.note,h.idea].filter(Boolean).join('\n'))}</p>`).join('')}
+      ${liveRoom && room.revision ? `<div class="review-tools" data-review="${esc(r.id)}">
+        <label>Comment or decision note<textarea name="note" maxlength="1200" placeholder="Required for comments and change requests"></textarea></label>
+        <button class="btn btn-sm" data-action="comment">Comment</button>
+        ${edit ? actions.filter(([a])=>a!==r.status).map(([a,t])=>`<button class="btn btn-sm ${a==='accepted'?'btn-primary':''}" data-action="${a}">${t}</button>`).join('') : ''}
+        ${revise || edit && accepted ? `<label>${revise?'Revised pitch':'Final wording for the Pilot sheet'}<textarea name="wording" maxlength="4000">${esc(current)}</textarea></label>
+          <button class="btn btn-primary" data-action="${revise?'revise':'incorporate'}">${revise?'Resubmit':'Incorporate into Pilot'}</button>` : ''}
+      </div>` : ''}
+    </details>
+  </div>`;
+}
+
+function repaintRoom() {
+  if (!location.hash.startsWith('#episode/bb-s01e01')) return;
+  viewEpisodeDetail(pilot.id,location.hash.split('/')[2]);
+  if (room.error) app.querySelector('.room-bar').scrollIntoView();
+  else if (room.focus) document.getElementById(room.focus)?.scrollIntoView({block:'nearest'});
+}
+
+async function roomRequest(data) {
+  if (room.busy) return;
+  room.busy = true;
+  room.error = '';
+  const key = room.writerView ? '' : sessionStorage.getItem('pilotKey');
+  try {
+    const response = await fetch('/api/pilot',{method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:key?'Bearer '+key:''},
+      body:JSON.stringify({...data,writer:room.writer,revision:room.revision})});
+    if (response.status === 401) {
+      room.revision = '';
+      room.editor = false;
+    }
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Could not save.');
+    for (const s of pilot.scenes) s.riffs = result.rows.filter(r=>r.scene===s.id);
+    Object.assign(room,{revision:result.revision,name:result.name,editor:result.editor});
+    if (data.action !== 'read') {
+      if (data.action==='submit') sceneDrafts.delete(data.scene);
+      reviewDrafts.delete(data.id);
+      room.focus = result.changed;
+      room.panel = '';
+      toast(data.action==='incorporate' ? 'Added to the Pilot sheet.' :
+          data.action==='submit' ? 'Submitted for review.' : 'Review saved.');
+    }
+  } catch (error) {
+    room.error = error.message || 'Cannot reach the room. Your draft is still here.';
+  } finally {
+    room.busy = false;
+    repaintRoom();
+  }
+}
+
+function bindRoom() {
+  const bar = app.querySelector('.room-bar');
+  const writer = bar.querySelector('#room-writer');
+  if (writer) writer.onchange = () => {
+    room.name = room.writer.trim();
+    if (pilot.scenes.some(s=>s.riffs.some(r=>r.status==='changes-requested'))) {
+      // Keep the original form mounted until the user refreshes or changes scene.
+      toast('Refresh to load revisions under this credit.');
+    }
+  };
+  if (writer) writer.oninput = () => {
+    room.writer = writer.value;
+    sessionStorage.setItem('pilotWriter',room.writer);
+  };
+  bar.onclick = e => {
+    const button = e.target.closest('button');
+    if (!button || room.busy) return;
+    const d = button.dataset;
+    if (d.open) {
+      const s = pilot.scenes.find(s=>s.riffs.some(r=>r.id===d.open));
+      room.focus = d.open;
+      room.panel = '';
+      const hash = '#episode/'+pilot.id+'/'+s.id;
+      if (hash === location.hash) repaintRoom();
+      else location.hash = hash;
+    } else if (d.panel) {
+      room.panel = room.panel === d.panel ? '' : d.panel;
+      room.focus = '';
+      repaintRoom();
+    } else if ('signout' in d) {
+      sessionStorage.removeItem('pilotKey');
+      location.reload();
+    } else {
+      if ('switch' in d) room.writerView = !room.writerView;
+      const input = bar.querySelector('#room-key');
+      if (input) sessionStorage.setItem('pilotKey',input.value.trim());
+      roomRequest({action:'read'});
+    }
+  };
+  for (const box of app.querySelectorAll('[data-review]')) {
+    const id = box.dataset.review;
+    const note = box.querySelector('[name=note]');
+    const wording = box.querySelector('[name=wording]');
+    const buffer = reviewDrafts.get(id);
+    if (buffer) {
+      note.value = buffer.note;
+      if (wording && buffer.text !== undefined) wording.value = buffer.text;
+    }
+    box.oninput = () => reviewDrafts.set(id,{note:note.value,text:wording?.value});
+    box.onclick = event => {
+      const action = event.target.dataset.action;
+      if (!action || room.busy) return;
+      room.focus = id;
+      if (action==='incorporate' && !confirm('Add this wording to the Pilot episode sheet with writer credit?')) return;
+      roomRequest({action,id,note:note.value,beat:action==='incorporate'?wording.value:undefined,
+                   idea:action==='revise'?wording.value:undefined});
+    };
+  }
+}

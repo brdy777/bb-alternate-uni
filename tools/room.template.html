@@ -242,6 +242,20 @@
     display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.8rem;
     font-size: 0.84rem; color: var(--muted);
   }
+  .room-bar { padding-bottom: .7rem; font-size: .86rem; }
+  .room-bar input[type=text], #room-key { width: 10rem; padding: .35rem; background: var(--surface); color: inherit; border: 1px solid var(--border); }
+  .room-bar [role=alert] { color: var(--rose); }
+  .room-list { padding: 1rem; max-height: 45vh; overflow: auto; background: var(--surface); margin-top: .7rem; }
+  .room-list h3 { margin: 0 0 .35rem; }
+  .room-list p, .scene-idea p { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .room-list summary, .scene-idea summary { cursor: pointer; color: var(--accent); }
+  .queue-item { display:flex; flex-wrap:wrap; gap:.6rem; width:100%; text-align:left; padding:.6rem 0; background:none;
+    border:none; border-top:1px solid var(--border); color:var(--muted); cursor:pointer; font:inherit; overflow-wrap:anywhere; }
+  .queue-item strong { color:var(--text); margin-right:auto; }
+  .queue-item:hover { background:var(--surface-2); }
+  .scene-idea { overflow-wrap:anywhere; }
+  .review-tools textarea { min-height:4rem; }
+  .review-tools .btn { margin: .15rem; }
   /* Pilot reader */
   body.reading .topbar { position: static; padding-block: .55rem; font-size: .88rem; }
   body.reading .wrap { max-width: 94rem; padding-top: 1rem; }
@@ -659,7 +673,15 @@ function saveToGitHubOrCopy(dirPath, filename, content) {
   }
 }
 
-document.getElementById('quick-riff-btn').onclick = () => openQuickModal();
+function focusPitch() {
+  const form = app.querySelector('form[data-scene]');
+  form.scrollIntoView({block:'center'});
+  form.elements.kind.focus({preventScroll:true});
+}
+document.getElementById('quick-riff-btn').onclick = () => {
+  if (liveRoom && app.querySelector('form[data-scene]')) focusPitch();
+  else openQuickModal();
+};
 document.getElementById('modal-close').onclick = () => modal.close();
 document.getElementById('qr-synthesize').onclick = () => {
   const input = document.getElementById('qr-body');
@@ -895,6 +917,7 @@ function viewEpisodes() {
 }
 
 const sceneDrafts = new Map();
+/*PILOT_JS*/
 
 function sceneWorkspace(ep, requested) {
   const scenes = ep.scenes;
@@ -936,17 +959,15 @@ function sceneWorkspace(ep, requested) {
           <div class="sources small">Breaking Bad Wiki contributors<br>
             <a href="${wiki}${ep.wiki_revision}" target="_blank" rel="noopener">Episode recap ↗</a> ·
             <a href="${wiki}${ep.transcript_revision}" target="_blank" rel="noopener">Transcript ↗</a>
-            ${DATA.local_transcript && location.protocol === 'file:'
+            ${DATA.local_transcript && (location.protocol === 'file:' || ROOM_MODE === 'local')
               ? `<br><a href="../wiki/local/pilot-transcript.html#L${scene.line}" target="_blank" rel="noopener">Read this scene offline ↗</a>`
               : `<br>Archived wikitext · line ${scene.line}`}
           </div>
         </div>
         <div class="pitch">
           <div class="kicker">Alternate universe · Riff on this scene</div>
-          ${scene.riffs.map(r => `<div class="scene-idea">
-            <strong>${esc(r.title)}</strong> <span class="badge">${esc(r.status)}</span>
-            <p>${esc(r.idea)} <a class="small" href="${esc(ghBlob(r.source))}" target="_blank" rel="noopener">Source ↗</a></p>
-          </div>`).join('')}
+          ${scene.riffs.map(riffCard).join('')}
+          <h3 class="small">New riff</h3>
           <form data-scene="${esc(scene.id)}">
               <label>Type (required) <select name="kind" required><option value="">Choose a type</option>
                 <option>Premise</option><option>Dialogue</option><option>Gag</option><option>Rewrite</option><option>Continuity</option>
@@ -954,8 +975,8 @@ function sceneWorkspace(ep, requested) {
               <label>Short title (required) <input type="text" name="topic" maxlength="100" required></label>
               <label>Your idea (required) <textarea placeholder="What would you change here?" name="idea" required maxlength="4000"></textarea></label>
               <label>Later consequences (optional) <input type="text" name="later" maxlength="240"></label>
-              <p class="small">Drafts stay in this tab until reload. Download to keep a copy. To post publicly, sign in on GitHub and choose Create.</p>
-              <div><button type="submit" class="btn btn-primary">Review on GitHub ↗</button>
+              <p class="small">Drafts stay in this tab until reload. Download to keep a copy. ${liveRoom ? 'Submitted ideas and credit go into the room files.' : 'To post publicly, sign in on GitHub and choose Create.'}</p>
+              <div><button type="submit" class="btn btn-primary">${liveRoom ? 'Submit riff' : 'Review on GitHub ↗'}</button>
               <button type="button" class="btn" data-save>Download draft</button></div>
               <p role="status" class="small"></p>
             </form>
@@ -993,6 +1014,11 @@ function bindSceneForms(ep) {
       event.preventDefault();
       if (!form.elements.topic.value.trim() || !form.elements.idea.value.trim()) {
         notice.textContent = 'Enter a title and an idea.';
+        return;
+      }
+      if (liveRoom) {
+        const {kind,topic,idea,later} = Object.fromEntries(new FormData(form));
+        roomRequest({action:'submit',scene:scene.id,title:topic,kind,idea,later});
         return;
       }
       const url = `${DATA.repo_url}/issues/new?${new URLSearchParams(draft())}`;
@@ -1039,9 +1065,10 @@ function viewEpisodeDetail(id, requested) {
       <div class="byline">
         <span class="small">Writing · ${esc(stageLabel(ep.status))}</span>
         <button class="btn btn-sm" id="report-toggle" aria-controls="report" aria-expanded="false">Episode notes</button>
-        <button class="btn btn-sm" id="ep-quick-riff">Episode riff</button>
+        <button class="btn btn-sm" id="ep-quick-riff">${liveRoom ? "Write a riff" : "Episode riff"}</button>
       </div>
     </div>
+    ${roomBar()}
     ${sceneWorkspace(ep, requested)}
     <details class="dossier" id="report">
       <summary>Episode notes · Story, cast &amp; parody premise</summary>
@@ -1129,6 +1156,7 @@ function viewEpisodeDetail(id, requested) {
   `;
 
   if (guide) {
+    bindRoom();
     bindSceneForms(ep);
     const report = document.getElementById('report');
     const toggle = document.getElementById('report-toggle');
@@ -1138,7 +1166,7 @@ function viewEpisodeDetail(id, requested) {
       if (report.open) report.scrollIntoView();
     };
   }
-  document.getElementById('ep-quick-riff').onclick = () => openQuickModal({
+  document.getElementById('ep-quick-riff').onclick = guide && liveRoom ? focusPitch : () => openQuickModal({
     topic: `${ep.code} ${ep.title} riffs`,
     episodes: ep.code,
     body: `- **${ep.code} idea:** `,
@@ -1490,8 +1518,12 @@ function route() {
   else viewDashboard();
 
   window.scrollTo(0, 0);
+  if (room.focus && document.body.classList.contains('reading')) {
+    document.getElementById(room.focus)?.scrollIntoView({block:'nearest'});
+  }
 }
 
+if (liveRoom && (ROOM_MODE==='local' || sessionStorage.getItem('pilotKey'))) roomRequest({action:'read'});
 window.addEventListener('hashchange', route);
 route();
 </script>

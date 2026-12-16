@@ -4,10 +4,18 @@ Welcome to the *Breaking Bad* Alternate Universe Writers' Room! Everything here 
 
 ## Try the Pilot
 
-[Open the Pilot](https://brdy777.github.io/bb-alternate-uni/#episode/bb-s01e01) and pick a scene, such as [Birthday breakfast](https://brdy777.github.io/bb-alternate-uni/#episode/bb-s01e01/pilot-breakfast). Read the original and write alongside it.
-Choose a type, add a short title and write your idea. **Download draft** saves a copy on your device.
-**Review on GitHub** sends the draft to GitHub and opens a preview. Sign in and select **Create** to publish a public issue.
-Discuss it there. An editor can then add it to the episode with credit. Switching scenes keeps drafts in this tab. Reloading or closing it clears them.
+On Windows, double-click **Open Writers Room.cmd** in the repository. It uses the Python and browser already on the machine. Keep the window open while writing. Press Ctrl+C in it to stop.
+
+1. Choose a Pilot scene. Check the **Credit** name and fill in the type, short title and idea. Select **Submit riff**.
+2. Open **Review queue** and choose a pitch to comment. Editors can request changes, accept, save for later, preserve an alternate or decline. A writer can revise and resubmit a returned pitch under the same name.
+3. After acceptance, edit the wording and choose **Incorporate into Pilot**. Read the result in **Episode draft**. The original pitch stays in the review history.
+4. Use **Refresh** to pick up another writer’s changes. Download unfinished pitches before closing the tab.
+
+Local credits are self-reported. The launcher opens the editor view. Use **Writer view** to try the contributor experience.
+Only people using this running local room share its files. See [how saving and hosting work](docs/WRITING.md#pilot-service).
+
+The standalone HTML and GitHub Pages use **Review on GitHub**. Sign in there and select **Create** to post publicly.
+Submissions in the local room stay in the checkout until a maintainer shares those changes.
 
 ## Pick the easiest way for you
 

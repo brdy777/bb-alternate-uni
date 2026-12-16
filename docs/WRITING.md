@@ -1,7 +1,7 @@
 # Working together
 
 [brdy777/bb-alternate-uni on main](https://github.com/brdy777/bb-alternate-uni/tree/main) is the shared version.
-The parent repository is historical. All site submissions target the shared repository.
+The parent repository is historical. GitHub links target the shared repository. Local Pilot edits remain in the active checkout.
 
 ## Sync a checkout
 
@@ -60,3 +60,41 @@ python tools/review.py
 ```
 
 Open `build/index.html` to review the local site. GitHub Pages builds from main without the local archives.
+
+## Pilot service
+
+The Windows launcher runs `python tools/review.py` and `python tools/pilot_room.py` from the repo.
+The service listens on 127.0.0.1 port 8765. Use `--port 8766` to choose a different port or `--no-browser`
+to open the printed links manually. Keep the private editor link to yourself. It expires on restart.
+Use the writer link in another tab for a second local participant. A credit name identifies a writer on this trusted machine.
+No account, installation, GitHub token or remote write is involved.
+
+The service updates `contributions/pilot.json` for each submission and review. A new riff contains its own
+source text, credit and history. The three older riffs keep their existing source links.
+Incorporation requires acceptance, saves the final wording separately and appends a credited block in
+`episodes/s01/s01e01-pilot.md` under Reviewed scene draft. The room displays incorporated beats in scene order.
+Writing stage remains an explicit editorial choice. Refresh before acting on another person's work.
+If a save conflicts, refresh and compare before retrying. A rejected save keeps the form in the current tab.
+
+Stop the service before pulling, switching branches or editing these files externally. Review changes to both files
+together and sync through the usual branch workflow. Published branches can expose notes and names.
+Each file is replaced independently. A failed second write attempts to restore the sheet. After an interrupted
+write compare the sheet's pilot-riff markers with incorporated records before continuing.
+
+### Preparing a shared instance
+
+Use one process with a persistent writable checkout and a protected HTTPS reverse proxy on the same host.
+Preserve the public Host, Origin and Authorization headers. Restrict access to the entire site at the proxy,
+including static pages that can contain previously built writing. Limit request rates and sizes there.
+Build from a clean checkout without private local wiki assets. Never proxy the local editor mode.
+Set both server environment variables through the hosting provider's secret store.
+
+- `ROOM_ORIGIN` holds the public HTTPS origin with no trailing slash or path.
+- `ROOM_MEMBERS` is a JSON object mapping individual opaque codes to `["credit name", "writer"]`
+  or `["credit name", "editor"]`. Choose unique names and generate each code with
+  `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Distribute privately.
+  Change the mapping and restart to revoke a code. Access codes stay in session storage until sign-out or tab closure.
+
+Start `python tools/pilot_room.py --no-browser` after building. The API uses the configured identity and role.
+This prototype assumes a single writer process, local filesystem and manual Git sync. Back up the checkout before
+redeployment. No shared service is provisioned by the launcher.

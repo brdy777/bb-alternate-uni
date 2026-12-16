@@ -390,7 +390,9 @@ def build_writers_room() -> Path:
 
     BUILD.mkdir(exist_ok=True)
     data_json = json.dumps(payload, ensure_ascii=False).replace("<", r"\u003c")
-    html = TEMPLATE.read_text(encoding="utf-8").replace("/*ROOM_DATA*/", data_json)
+    pilot_js = TEMPLATE.with_name("pilot.js").read_text(encoding="utf8")
+    html = TEMPLATE.read_text(encoding="utf-8").replace("/*PILOT_JS*/", pilot_js)
+    html = html.replace("/*ROOM_DATA*/", data_json, 1)
     out = BUILD / "index.html"
     out.write_text(html, encoding="utf-8")
     print(
