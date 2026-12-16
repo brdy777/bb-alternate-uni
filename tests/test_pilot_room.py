@@ -34,7 +34,10 @@ class PilotTests(unittest.TestCase):
         return result["rows"][-1]
 
     def test_import_hosted_riff_once(self):
-        from import_live import cursor, replay
+        from import_live import build_feed_request, cursor, replay
+        request = build_feed_request(0)
+        self.assertEqual(request.get_header("Accept"), "application/json")
+        self.assertIn("bb-alternate-uni-room/", request.get_header("User-agent") or "")
         first = cursor(self.room.apply({"action": "read"}, "", False)["rows"]) + 1
         key = f"riff-live-{first}"
         actions = [dict(action="submit", **self.pitch), dict(action="accepted", id=key),

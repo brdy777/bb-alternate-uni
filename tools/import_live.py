@@ -2,11 +2,19 @@
 import json
 import re
 from datetime import datetime
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 from pilot_room import Room, STEPS
 
 FEED = "https://bb-alternate-uni-room.mikale-3406.chatgpt.site/events"
+HEADERS = {
+    "User-Agent": "bb-alternate-uni-room/1.0 (+https://github.com/brdy777/bb-alternate-uni)",
+    "Accept": "application/json",
+}
+
+
+def build_feed_request(after):
+    return Request(f"{FEED}?after={after}", headers=HEADERS)
 
 
 def cursor(rows):
@@ -37,7 +45,7 @@ def replay(room, events):
 if __name__ == "__main__":
     room = Room()
     after = cursor(room.apply({"action": "read"}, "", False)["rows"])
-    with urlopen(f"{FEED}?after={after}", timeout=30) as response:
+    with urlopen(build_feed_request(after), timeout=30) as response:
         events = json.loads(response.read(12_000_000))
     if not isinstance(events, list) or len(events) > 100:
         raise ValueError("Invalid live batch")

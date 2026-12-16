@@ -176,10 +176,11 @@ function riffCard(r) {
   const accepted = r.status === 'accepted';
   const actions = [['accepted','Accept'],['changes-requested','Request changes'],['saved','Save for later'],
     ['alternate','Keep as alternate'],['declined','Decline'],['discussing','Discuss']];
+  const sourceHref = r.source !== 'contributions/pilot.json' ? internalSourceHref(r.source) : '';
   return `<div class="scene-idea" id="${esc(r.id)}">
     <strong>${esc(r.title)}</strong> <span class="badge">${esc(r.status)}</span>
     <div class="small">${esc(r.kind || 'Riff')} · ${esc(r.author || 'Room archive')}
-      ${r.source !== 'contributions/pilot.json' ? `<a href="${esc(ghBlob(r.source))}" target="_blank" rel="noopener">Source ↗</a>` : ''}</div>
+      ${sourceHref ? `· <a href="${esc(sourceHref)}">Source</a>` : r.source !== 'contributions/pilot.json' ? `· ${esc(r.source)}` : ''}</div>
     <p>${esc(r.beat || current)}</p>
     ${r.later ? `<p class="small">Later · ${esc(r.later)}</p>` : ''}
     <details ${room.focus === r.id ? 'open' : ''}><summary>${liveRoom ? 'Review & discussion' : 'History'}</summary>

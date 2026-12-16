@@ -24,43 +24,43 @@
     --purple-dim: #322444;
     --rose: #f49da8;
     --rose-dim: #422026;
-    --radius: 0.6rem;
-    font: 15px/1.55 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    --radius: 0.45rem;
+    font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
-  a { color: var(--accent); text-underline-offset: 0.2rem; }
+  a { color: var(--accent); text-underline-offset: 0.18rem; }
   a:hover { color: #c7f7c4; }
-  code { background: #141c16; border: 1px solid var(--border); padding: 0.1rem 0.35rem; border-radius: 0.3rem; font-size: 0.88em; color: #d8f2d5; }
+  code { background: #141c16; border: 1px solid var(--border); padding: 0.06rem 0.3rem; border-radius: 0.25rem; font-size: 0.85em; color: #d8f2d5; }
 
   /* Topbar */
   .topbar {
     position: sticky; top: 0; z-index: 40;
-    background: rgba(17, 22, 18, 0.94); backdrop-filter: blur(10px);
+    background: rgba(17, 22, 18, 0.95); backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border);
-    padding: 0.7rem clamp(1rem, 3vw, 2rem);
-    display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.2rem;
+    padding: 0.45rem clamp(0.75rem, 2.2vw, 1.5rem);
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem;
   }
-  .brand { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; color: var(--text); font-weight: 700; letter-spacing: -0.01em; }
+  .brand { display: flex; align-items: center; gap: 0.48rem; text-decoration: none; color: var(--text); font-weight: 700; font-size: 0.95rem; letter-spacing: -0.01em; }
   .brand-badge {
-    display: inline-grid; place-items: center; width: 2rem; height: 2rem;
+    display: inline-grid; place-items: center; width: 1.65rem; height: 1.65rem;
     background: linear-gradient(135deg, #275a31, #19381f); border: 1px solid #59a867;
-    border-radius: 0.35rem; font-weight: 800; font-size: 0.88rem; color: #d5f9d3;
+    border-radius: 0.3rem; font-weight: 800; font-size: 0.8rem; color: #d5f9d3;
   }
-  .tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; flex: 1; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 0.2rem; flex: 1; }
   .tab {
     background: transparent; color: var(--muted); border: 1px solid transparent;
-    padding: 0.42rem 0.78rem; border-radius: 0.45rem; cursor: pointer;
-    font: inherit; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;
+    padding: 0.3rem 0.6rem; border-radius: 0.38rem; cursor: pointer;
+    font: inherit; font-size: 0.88rem; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; gap: 0.3rem;
   }
   .tab:hover { color: var(--text); background: var(--surface); }
   .tab.active { color: var(--text); background: var(--accent-dim); border-color: var(--border-strong); }
-  .topbar-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+  .topbar-actions { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
 
   /* Buttons */
   .btn {
-    display: inline-flex; align-items: center; gap: 0.4rem; justify-content: center;
-    padding: 0.48rem 0.9rem; border-radius: 0.45rem; font: inherit; font-weight: 600; font-size: 0.9rem;
+    display: inline-flex; align-items: center; gap: 0.35rem; justify-content: center;
+    padding: 0.35rem 0.7rem; border-radius: 0.38rem; font: inherit; font-weight: 600; font-size: 0.84rem;
     cursor: pointer; text-decoration: none; border: 1px solid var(--border-strong);
     background: var(--surface-2); color: var(--text); transition: background 0.15s, border-color 0.15s;
   }
@@ -69,28 +69,34 @@
   .btn-primary:hover { background: #2f6e3d; color: #fff; }
   .btn-amber { background: var(--amber-dim); border-color: #9e7932; color: #ffdfa0; }
   .btn-amber:hover { background: #4f3f1d; color: #fff2cf; }
-  .btn-sm { padding: 0.32rem 0.65rem; font-size: 0.82rem; }
+  .btn-sm { padding: 0.24rem 0.54rem; font-size: 0.78rem; }
 
   /* Layout */
-  .wrap { max-width: 82rem; margin: 0 auto; padding: 1.4rem clamp(1rem, 3vw, 2rem) 4rem; }
+  .wrap { max-width: 82rem; margin: 0 auto; padding: 0.85rem clamp(0.75rem, 2.5vw, 1.5rem) 2.4rem; }
+  .page-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 0.45rem 1rem; margin-bottom: 0.65rem;
+  }
+  .page-head h1 { margin: 0; font-size: 1.25rem; line-height: 1.2; }
+  .page-head p { margin: 0.12rem 0 0; color: var(--muted); font-size: 0.84rem; }
   .hero {
     background: linear-gradient(135deg, #1a281e, #151c17 65%);
     border: 1px solid var(--border-strong); border-radius: var(--radius);
-    padding: 1.4rem 1.6rem; margin-bottom: 1.4rem;
-    display: flex; flex-wrap: wrap; gap: 1.2rem; align-items: center; justify-content: space-between;
+    padding: 0.75rem 1rem; margin-bottom: 0.75rem;
+    display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; justify-content: space-between;
   }
-  .hero h1 { margin: 0 0 0.35rem; font-size: clamp(1.4rem, 2.6vw, 1.9rem); line-height: 1.2; }
-  .hero p { margin: 0; color: var(--muted); max-width: 44rem; }
-  .hero-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+  .hero h1 { margin: 0; font-size: 1.25rem; line-height: 1.2; }
+  .hero p { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.85rem; max-width: 44rem; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
 
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.8rem; margin-bottom: 1.4rem; }
-  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.9rem 1.1rem; }
-  .stat-val { font-size: 1.65rem; font-weight: 700; line-height: 1.1; }
-  .stat-lbl { font-size: 0.84rem; color: var(--muted); margin-top: 0.25rem; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.45rem; margin-bottom: 0.75rem; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.48rem 0.68rem; }
+  .stat-val { font-size: 1.18rem; font-weight: 700; line-height: 1.15; }
+  .stat-lbl { font-size: 0.75rem; color: var(--muted); margin-top: 0.12rem; }
 
   .progress-bar {
-    height: 0.7rem; border-radius: 999px; background: #1d261f; border: 1px solid var(--border);
-    overflow: hidden; display: flex; margin: 0.65rem 0 0.35rem;
+    height: 0.5rem; border-radius: 999px; background: #1d261f; border: 1px solid var(--border);
+    overflow: hidden; display: flex; margin: 0.45rem 0 0.2rem;
   }
   .seg-locked { background: #59c972; }
   .seg-drafting { background: #64b4f6; }
@@ -98,26 +104,59 @@
   .seg-riffing { background: #f2be5c; }
   .seg-template { background: #2c382f; }
 
-  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; }
-  .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(19.5rem, 1fr)); gap: 0.95rem; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+  .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 0.55rem; }
   @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
 
   .card {
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 1.05rem 1.2rem; display: flex; flex-direction: column; gap: 0.55rem;
+    padding: 0.68rem 0.85rem; display: flex; flex-direction: column; gap: 0.35rem;
   }
-  .card.clickable { cursor: pointer; transition: border-color 0.15s, transform 0.12s; }
-  .card.clickable:hover { border-color: var(--accent); transform: translateY(-1px); }
-  .card h2, .card h3 { margin: 0; line-height: 1.25; }
+  .card.clickable { cursor: pointer; transition: border-color 0.15s; }
+  .card.clickable:hover { border-color: var(--accent); }
+  .card h2 { margin: 0; font-size: 1rem; line-height: 1.25; }
+  .card h3 { margin: 0; font-size: 0.94rem; line-height: 1.25; }
   .card p { margin: 0; }
-  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.6rem; }
-  .muted { color: var(--muted); font-size: 0.9rem; }
-  .small { font-size: 0.82rem; color: var(--muted); }
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+  .muted { color: var(--muted); font-size: 0.85rem; }
+  .small { font-size: 0.78rem; color: var(--muted); }
+
+  /* Compact lists & episode rows */
+  .compact-list {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+  }
+  .season-group-hdr {
+    background: #141c16; padding: 0.28rem 0.75rem; border-bottom: 1px solid var(--border);
+    font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .season-group-hdr:not(:first-child) { border-top: 1px solid var(--border-strong); }
+  .ep-row {
+    display: grid; grid-template-columns: 4.3rem minmax(9rem, 13.5rem) minmax(0, 1fr) auto;
+    align-items: center; gap: 0.55rem; padding: 0.36rem 0.75rem;
+    border-bottom: 1px solid var(--border); text-decoration: none; color: inherit;
+    transition: background 0.12s;
+  }
+  .ep-row:last-child { border-bottom: 0; }
+  .ep-row:hover { background: var(--surface-2); color: inherit; }
+  .ep-code { font: 700 0.78rem ui-monospace, Consolas, monospace; color: var(--accent); }
+  .ep-title { font-weight: 600; font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ep-preview { color: var(--muted); font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ep-meta { display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap; }
+  @media (max-width: 860px) {
+    .ep-row { grid-template-columns: 4.1rem minmax(0, 1fr) auto; }
+    .ep-preview { grid-column: 1 / -1; padding-left: 4.65rem; margin-top: -0.15rem; }
+  }
+  .item-row { padding: 0.55rem 0.78rem; border-bottom: 1px solid var(--border); }
+  .item-row:last-child { border-bottom: 0; }
+  .item-row > details > summary { cursor: pointer; color: var(--accent); font-size: 0.82rem; font-weight: 600; margin-top: 0.25rem; }
+  .composer-panel { border-color: var(--border-strong); margin-bottom: 0.75rem; }
+  .composer-panel[hidden] { display: none; }
 
   /* Badges */
   .badge {
-    display: inline-block; padding: 0.14rem 0.52rem; border-radius: 999px;
-    font-size: 0.76rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em;
+    display: inline-block; padding: 0.1rem 0.44rem; border-radius: 999px;
+    font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em;
     border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); white-space: nowrap;
   }
   .b-template { background: #1e2620; color: #9ab09e; border-color: #364539; }
@@ -130,15 +169,17 @@
   .b-alternate, .b-raw { background: var(--rose-dim); color: var(--rose); border-color: #7f434e; }
 
   /* Season Mini-Map */
-  .season-block { margin-bottom: 0.9rem; }
-  .season-title { font-size: 0.85rem; font-weight: 700; color: var(--muted); margin-bottom: 0.4rem; display: flex; justify-content: space-between; }
-  .ep-tiles { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .season-block { display: grid; grid-template-columns: 6.2rem minmax(0, 1fr); align-items: baseline; gap: 0.4rem 0.6rem; padding: 0.22rem 0; }
+  .season-block + .season-block { border-top: 1px solid rgba(50, 68, 55, 0.55); }
+  .season-title { font-size: 0.78rem; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; line-height: 1.2; }
+  .season-title small { font-weight: 400; font-size: 0.72rem; }
+  .ep-tiles { display: flex; flex-wrap: wrap; gap: 0.24rem; }
   .ep-tile {
-    padding: 0.32rem 0.52rem; border-radius: 0.38rem; font-size: 0.78rem; font-weight: 600;
+    padding: 0.18rem 0.42rem; border-radius: 0.3rem; font-size: 0.73rem; font-weight: 600;
     text-decoration: none; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-    transition: border-color 0.12s, transform 0.12s;
+    transition: border-color 0.12s;
   }
-  .ep-tile:hover { border-color: var(--accent); transform: translateY(-1px); color: #fff; }
+  .ep-tile:hover { border-color: var(--accent); color: #fff; }
   .ep-tile.st-riffing { background: var(--amber-dim); border-color: #7d6126; color: #ffe09e; }
   .ep-tile.st-outlined { background: var(--purple-dim); border-color: #6b4c8f; color: #e6d1ff; }
   .ep-tile.st-drafting { background: var(--blue-dim); border-color: #3a6a8f; color: #cbe8ff; }
@@ -146,103 +187,106 @@
 
   /* Filter Bar */
   .filters {
-    display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;
+    display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center;
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 0.75rem 0.9rem; margin-bottom: 1.1rem;
+    padding: 0.45rem 0.65rem; margin-bottom: 0.65rem;
   }
   input[type="search"], input[type="text"], select, textarea {
-    font: inherit; background: #131a15; color: var(--text);
-    border: 1px solid var(--border-strong); border-radius: 0.42rem; padding: 0.5rem 0.72rem;
+    font: inherit; font-size: 0.88rem; background: #131a15; color: var(--text);
+    border: 1px solid var(--border-strong); border-radius: 0.36rem; padding: 0.34rem 0.56rem;
   }
   input[type="search"]:focus, input[type="text"]:focus, select:focus, textarea:focus {
     outline: 2px solid var(--accent); outline-offset: 1px;
   }
-  .filters input[type="search"] { flex: 1 1 15rem; }
-  .filters select { flex: 0 1 12rem; }
-  textarea { width: 100%; min-height: 6.5rem; resize: vertical; }
+  .filters input[type="search"] { flex: 1 1 13rem; }
+  .filters select { flex: 0 1 10.5rem; }
+  .filter-count { margin-left: auto; font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
+  textarea { width: 100%; min-height: 5rem; resize: vertical; }
 
   /* Chips */
-  .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
   .chip {
-    display: inline-block; padding: 0.16rem 0.5rem; border-radius: 0.35rem;
-    background: #17211a; border: 1px solid var(--border); font-size: 0.78rem; color: var(--accent);
+    display: inline-block; padding: 0.1rem 0.42rem; border-radius: 0.28rem;
+    background: #17211a; border: 1px solid var(--border); font-size: 0.74rem; color: var(--accent);
     text-decoration: none;
   }
   .chip:hover { border-color: var(--accent); background: var(--accent-dim); }
 
   /* Episode Detail */
   .detail-header {
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem;
-    margin-bottom: 1.2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.7rem;
+    margin-bottom: 0.85rem; padding-bottom: 0.7rem; border-bottom: 1px solid var(--border);
   }
-  .detail-nav { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; margin-bottom: 0.8rem; }
+  .detail-nav { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-bottom: 0.55rem; }
   .act-box {
-    background: #151c17; border: 1px solid var(--border); border-radius: 0.45rem;
-    padding: 0.75rem 0.95rem; margin-bottom: 0.65rem;
+    background: #151c17; border: 1px solid var(--border); border-radius: 0.38rem;
+    padding: 0.55rem 0.75rem; margin-bottom: 0.45rem;
   }
-  .act-box h4 { margin: 0 0 0.35rem; color: var(--amber); font-size: 0.92rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .act-box h4 { margin: 0 0 0.25rem; color: var(--amber); font-size: 0.84rem; text-transform: uppercase; letter-spacing: 0.04em; }
 
   /* Markdown rendering */
-  .md h1, .md h2, .md h3, .md h4 { margin: 1.1rem 0 0.45rem; line-height: 1.25; }
+  .md h1, .md h2, .md h3, .md h4 { margin: 0.75rem 0 0.3rem; line-height: 1.25; }
   .md h1:first-child, .md h2:first-child, .md h3:first-child { margin-top: 0; }
-  .md p { margin: 0.45rem 0; }
-  .md ul { margin: 0.4rem 0 0.6rem; padding-left: 1.3rem; }
-  .md li { margin: 0.25rem 0; }
-  .md blockquote { margin: 0.6rem 0; padding: 0.45rem 0.85rem; border-left: 3px solid var(--accent); background: #151d17; color: var(--muted); }
-  .md table { width: 100%; border-collapse: collapse; margin: 0.6rem 0; font-size: 0.9rem; }
-  .md th, .md td { border: 1px solid var(--border); padding: 0.45rem 0.6rem; text-align: left; vertical-align: top; }
+  .md p { margin: 0.32rem 0; }
+  .md ul { margin: 0.28rem 0 0.45rem; padding-left: 1.2rem; }
+  .md li { margin: 0.16rem 0; }
+  .md blockquote { margin: 0.45rem 0; padding: 0.35rem 0.7rem; border-left: 3px solid var(--accent); background: #151d17; color: var(--muted); }
+  .md table { width: 100%; border-collapse: collapse; margin: 0.45rem 0; font-size: 0.85rem; }
+  .md th, .md td { border: 1px solid var(--border); padding: 0.35rem 0.5rem; text-align: left; vertical-align: top; }
   .md th { background: #1d2720; }
-  .md hr { border: none; border-top: 1px solid var(--border); margin: 1.1rem 0; }
+  .md hr { border: none; border-top: 1px solid var(--border); margin: 0.75rem 0; }
 
   /* Tables */
   .table-wrap { overflow-x: auto; }
-  table.clean { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-  table.clean th, table.clean td { border-bottom: 1px solid var(--border); padding: 0.55rem 0.65rem; text-align: left; vertical-align: top; }
-  table.clean th { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  table.clean { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  table.clean th, table.clean td { border-bottom: 1px solid var(--border); padding: 0.38rem 0.55rem; text-align: left; vertical-align: top; }
+  table.clean th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; background: #141c16; }
+  table.clean tr:last-child td { border-bottom: 0; }
 
   /* Fountain Script View */
   .screenplay {
     background: #171c18; border: 1px solid var(--border-strong); border-radius: var(--radius);
-    padding: 1.4rem clamp(1rem, 4vw, 2.4rem); font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-    font-size: 0.93rem; line-height: 1.55; max-width: 46rem;
+    padding: 0.9rem clamp(0.85rem, 3vw, 1.8rem); font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.86rem; line-height: 1.48; max-width: 46rem;
   }
-  .sp-scene { font-weight: 700; color: var(--amber); margin: 1.1rem 0 0.45rem; }
-  .sp-char { font-weight: 700; color: var(--accent); margin: 0.85rem 0 0.1rem 28%; }
-  .sp-paren { color: var(--muted); margin: 0 0 0.1rem 22%; }
-  .sp-dial { margin: 0 12% 0.35rem 16%; }
-  .sp-note { background: var(--purple-dim); border-left: 3px solid var(--purple); color: #ebd9ff; padding: 0.35rem 0.65rem; margin: 0.6rem 0; border-radius: 0.25rem; }
-  .sp-trans { text-align: right; font-weight: 700; color: var(--rose); margin: 0.9rem 0; }
-  .sp-meta { color: var(--muted); font-size: 0.85rem; }
-  .sp-act { margin: 0.45rem 0; }
+  .sp-scene { font-weight: 700; color: var(--amber); margin: 0.85rem 0 0.35rem; }
+  .sp-char { font-weight: 700; color: var(--accent); margin: 0.65rem 0 0.08rem 26%; }
+  .sp-paren { color: var(--muted); margin: 0 0 0.08rem 20%; }
+  .sp-dial { margin: 0 10% 0.28rem 15%; }
+  .sp-note { background: var(--purple-dim); border-left: 3px solid var(--purple); color: #ebd9ff; padding: 0.28rem 0.55rem; margin: 0.45rem 0; border-radius: 0.22rem; }
+  .sp-trans { text-align: right; font-weight: 700; color: var(--rose); margin: 0.65rem 0; }
+  .sp-meta { color: var(--muted); font-size: 0.8rem; }
+  .sp-act { margin: 0.35rem 0; }
 
   /* Sub-pills & Forms */
-  .subtabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; }
-  .field { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.75rem; }
-  .field label { font-size: 0.84rem; font-weight: 600; color: var(--muted); }
+  .subtabs { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.65rem; }
+  .field { display: flex; flex-direction: column; gap: 0.2rem; margin-bottom: 0.5rem; }
+  .field label { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
   .preview-box {
-    background: #0d120e; border: 1px solid var(--border); border-radius: 0.42rem;
-    padding: 0.8rem; font-family: ui-monospace, Consolas, monospace; font-size: 0.82rem;
-    white-space: pre-wrap; max-height: 16rem; overflow: auto; color: #cfe3d2;
+    background: #0d120e; border: 1px solid var(--border); border-radius: 0.36rem;
+    padding: 0.6rem; font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem;
+    white-space: pre-wrap; max-height: 14rem; overflow: auto; color: #cfe3d2;
   }
 
   /* Modal */
   dialog {
     background: var(--surface); color: var(--text); border: 1px solid var(--border-strong);
-    border-radius: var(--radius); max-width: 42rem; width: calc(100% - 2rem); padding: 1.3rem;
+    border-radius: var(--radius); max-width: 38rem; width: calc(100% - 2rem); padding: 1rem;
   }
   dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
-  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem; }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.65rem; }
   .toast {
-    position: fixed; bottom: 1.2rem; right: 1.2rem; z-index: 99;
+    position: fixed; bottom: 1rem; right: 1rem; z-index: 99;
     background: #224f2c; border: 1px solid var(--accent); color: #eefced;
-    padding: 0.65rem 1rem; border-radius: 0.45rem; font-weight: 600; display: none;
+    padding: 0.5rem 0.85rem; border-radius: 0.4rem; font-weight: 600; font-size: 0.85rem; display: none;
   }
   .footer {
-    margin-top: 2.5rem; padding-top: 1.1rem; border-top: 1px solid var(--border);
-    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.8rem;
-    font-size: 0.84rem; color: var(--muted);
+    margin-top: 1.5rem; padding-top: 0.75rem; border-top: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem;
+    font-size: 0.78rem; color: var(--muted);
   }
-  #pilot-sync:not(:empty) { margin-top: .55rem; }\n  .room-bar { padding-bottom: .7rem; font-size: .86rem; }
+  #pilot-sync:not(:empty) { margin-top: .45rem; }
+  .room-bar { padding-bottom: .55rem; font-size: .84rem; }
   .room-bar input[type=text], #room-key { width: 10rem; padding: .35rem; background: var(--surface); color: inherit; border: 1px solid var(--border); }
   .reading button:disabled { opacity: .5; cursor: wait; }
   #room-receipt:not(:empty), .pitch [role=status]:not(:empty) { color: var(--amber); padding-block: .45rem; }
@@ -322,7 +366,6 @@
     .turn { padding: .55rem; gap: .45rem; }
     .turn a { min-width: 0; }
     .turn .jump { order: -1; flex: 1 0 100%; max-width: none; }
-    body.reading #repo-link { display: none; }
     .folio { gap: .5rem; }
     .folio .byline { flex-basis: 100%; }
     .pitch form { display: block; }
@@ -347,7 +390,6 @@
   </nav>
   <div class="topbar-actions">
     <button class="btn btn-primary btn-sm" id="quick-riff-btn" type="button">+ Quick Riff</button>
-    <a class="btn btn-sm" id="repo-link" target="_blank" rel="noopener">GitHub Repo</a>
   </div>
 </header>
 
@@ -355,11 +397,11 @@
 
 <dialog id="quick-modal">
   <div class="modal-head">
-    <h2 style="margin:0;font-size:1.2rem" id="modal-title">Quick Riff · Save Directly to Git</h2>
+    <h2 style="margin:0;font-size:1.05rem" id="modal-title">Quick Riff Draft</h2>
     <button class="btn btn-sm" id="modal-close" type="button">Close</button>
   </div>
-  <p class="muted" style="margin-bottom:0.9rem">
-    Zero backend, zero Git commands! Write your rough riff below and save it straight to GitHub as a new session file or Issue pitch.
+  <p class="muted" style="margin:0 0 0.65rem">
+    Jot down a rough riff, organize raw chat notes, and copy or download a structured draft.
   </p>
   <div class="field">
     <label for="qr-writer">Your name / handle</label>
@@ -374,14 +416,12 @@
     <input id="qr-episodes" type="text" placeholder="e.g., S01E03, S02E05">
   </div>
   <div class="field">
-    <label for="qr-body">Raw riffs, jokes, or rough plan (no filter!)</label>
+    <label for="qr-body">Raw riffs, jokes, or rough plan</label>
     <textarea id="qr-body" placeholder="- What if Kuby's fake magic wand actually causes Ted to trip on the rug?&#10;- Dialogue beat..."></textarea>
   </div>
-  <div class="hero-actions" style="margin-top:0.8rem">
+  <div class="hero-actions" style="margin-top:0.6rem">
     <button class="btn btn-amber" id="qr-synthesize" type="button">Preview organized notes</button>
-    <button class="btn btn-primary" id="qr-github-file" type="button">Save as New Session on GitHub</button>
-    <button class="btn btn-amber" id="qr-github-issue" type="button">Submit as GitHub Pitch Form</button>
-    <button class="btn" id="qr-copy" type="button">Copy Markdown</button>
+    <button class="btn btn-primary" id="qr-copy" type="button">Copy Markdown</button>
     <button class="btn" id="qr-download" type="button">Download .md</button>
   </div>
 </dialog>
@@ -395,7 +435,6 @@ const modal = document.getElementById('quick-modal');
 const epById = new Map(DATA.episodes.map(e => [e.id, e]));
 const epByCode = new Map(DATA.episodes.map(e => [e.code.toUpperCase(), e]));
 
-document.getElementById('repo-link').href = DATA.repo_url;
 document.getElementById('nav-ep-count').textContent = `(${DATA.episodes.length})`;
 
 const state = {
@@ -403,6 +442,8 @@ const state = {
   castSearch: '', castStatus: '',
   loreSub: 'gags',
   decStatus: '',
+  sessionComposerOpen: false,
+  decComposerOpen: false,
 };
 
 function esc(s) {
@@ -417,19 +458,13 @@ function toast(msg) {
   toast._t = setTimeout(() => { el.style.display = 'none'; }, 2600);
 }
 
-function ghEdit(relPath) {
-  return `${DATA.repo_url}/edit/${DATA.branch}/${relPath}`;
-}
-function ghBlob(relPath) {
-  return `${DATA.repo_url}/blob/${DATA.branch}/${relPath}`;
-}
-function ghNewFile(dirPath, filename, content) {
-  const params = new URLSearchParams({ filename, value: content });
-  return `${DATA.repo_url}/new/${DATA.branch}/${dirPath}?${params.toString()}`;
-}
-function ghIssue(template, extra = {}) {
-  const params = new URLSearchParams({ template, ...extra });
-  return `${DATA.repo_url}/issues/new?${params.toString()}`;
+function internalSourceHref(relPath) {
+  const clean = String(relPath || '').replace(/^(\.\.\/)+/, '');
+  if (clean.startsWith('sessions/')) return '#sessions';
+  if (clean.startsWith('decisions/')) return '#decisions';
+  if (clean.startsWith('parody/scripts/')) return '#scripts';
+  if (clean.startsWith('lore/')) return '#gags';
+  return '';
 }
 
 function slug(s) {
@@ -474,7 +509,10 @@ function inlineMd(text) {
     if (clean.startsWith('lore/')) {
       return `<a href="#gags">${label}</a>`;
     }
-    return `<a href="${ghBlob(clean)}" target="_blank" rel="noopener">${label}</a>`;
+    if (clean.startsWith('sessions/')) {
+      return `<a href="#sessions">${label}</a>`;
+    }
+    return `<code>${label}</code>`;
   });
   // Link bare episode codes like S01E01 inside <code> tags
   s = s.replace(/<code>(S\d\dE\d\d)<\/code>/gi, (m, code) => {
@@ -664,17 +702,6 @@ function downloadText(filename, text) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-function saveToGitHubOrCopy(dirPath, filename, content) {
-  const url = ghNewFile(dirPath, filename, content);
-  if (url.length > 7500) {
-    navigator.clipboard?.writeText(content);
-    toast('Long draft copied to clipboard! Paste it into the GitHub editor.');
-    window.open(ghNewFile(dirPath, filename, ''), '_blank', 'noopener');
-  } else {
-    window.open(url, '_blank', 'noopener');
-  }
-}
-
 function focusPitch() {
   const form = app.querySelector('form[data-scene]');
   form.scrollIntoView({block:'center'});
@@ -682,7 +709,6 @@ function focusPitch() {
 }
 document.getElementById('quick-riff-btn').onclick = () => {
   if (liveRoom && app.querySelector('form[data-scene]')) focusPitch();
-  else if ((pagesPilot || hosted) && app.querySelector('.room-bar a')) app.querySelector('.room-bar a').click();
   else openQuickModal();
 };
 document.getElementById('modal-close').onclick = () => modal.close();
@@ -694,23 +720,7 @@ document.getElementById('qr-synthesize').onclick = () => {
   if (!document.getElementById('qr-episodes').value.trim() && result.episodes) document.getElementById('qr-episodes').value = result.episodes;
   if (!document.getElementById('qr-writer').value.trim() && result.writers.length) document.getElementById('qr-writer').value = result.writers.join(', ');
   input.value = result.body + '\n\n## Original input\n\n' + input.value.split('\n').map(line => '    ' + line).join('\n');
-  toast('Raw input synthesized into repository session format!');
-};
-document.getElementById('qr-github-file').onclick = () => {
-  const w = document.getElementById('qr-writer').value.trim();
-  const t = document.getElementById('qr-topic').value.trim();
-  const e = document.getElementById('qr-episodes').value.trim();
-  const b = document.getElementById('qr-body').value.trim();
-  const fname = `${todayISO()}-${slug(t)}.md`;
-  saveToGitHubOrCopy('sessions', fname, buildSessionMarkdown(w, t, e, b));
-  modal.close();
-};
-document.getElementById('qr-github-issue').onclick = () => {
-  const t = document.getElementById('qr-topic').value.trim();
-  const e = document.getElementById('qr-episodes').value.trim();
-  const b = document.getElementById('qr-body').value.trim();
-  window.open(ghIssue('pitch-a-gag.yml', { title: t ? `[Riff] ${t}` : '', episode: e, pitch: b }), '_blank', 'noopener');
-  modal.close();
+  toast('Raw input organized into session format.');
 };
 document.getElementById('qr-copy').onclick = () => {
   const md = buildSessionMarkdown(
@@ -740,11 +750,9 @@ function renderFooter() {
     `<a href="continuity.html">62-Episode Continuity Guide</a>`,
     DATA.has_wiki_index ? `<a href="wiki-index.html">Local Episode &amp; Cast Index</a>` : '',
     DATA.has_catalog ? `<a href="catalog.html">Local Continuity Catalog</a>` : '',
-    `<a href="${ghBlob('docs/COLLABORATION-PLAN.md')}" target="_blank" rel="noopener">Multi-User Git Plan</a>`,
-    `<a href="${ghBlob('CONTRIBUTING.md')}" target="_blank" rel="noopener">How to Contribute</a>`,
   ].filter(Boolean).join(' · ');
   return `<footer class="footer">
-    <div>Powered purely by Git + Markdown · Built ${esc(DATA.built_at)}</div>
+    <div>Writers' Room · Built ${esc(DATA.built_at)}</div>
     <div>${extras}</div>
   </footer>`;
 }
@@ -761,7 +769,7 @@ function viewDashboard() {
     const eps = DATA.episodes.filter(e => e.season === num);
     const active = eps.filter(e => e.started).length;
     return `<div class="season-block">
-      <div class="season-title"><span>Season ${num}</span><span>${active}/${eps.length} started</span></div>
+      <div class="season-title"><span>Season ${num}</span><small>${active}/${eps.length} started</small></div>
       <div class="ep-tiles">
         ${eps.map(e => `<a class="ep-tile st-${esc(e.status)}" href="#episode/${e.id}" title="${esc(e.code)} · ${esc(e.title)} (${esc(stageLabel(e.status))})">${esc(e.code)}</a>`).join('')}
       </div>
@@ -774,25 +782,24 @@ function viewDashboard() {
     <section class="hero">
       <div>
         <h1>Writers’ Room</h1>
-        <p>Choose an episode or bring in a conversation. Writing progress begins with an outline.</p>
+        <p>Choose an episode or open a writing session. Writing progress begins with an outline.</p>
       </div>
       <div class="hero-actions">
-        <button class="btn btn-primary" id="dash-new-session" type="button">+ Start a Riff Session</button>
-        <a class="btn" href="#episode/bb-s01e01">Open the Pilot</a>
-        <a class="btn" href="${ghIssue('pitch-a-gag.yml')}" target="_blank" rel="noopener">Pitch a public idea on GitHub ↗</a>
+        <a class="btn btn-primary btn-sm" href="#episode/bb-s01e01">Open the Pilot</a>
+        <button class="btn btn-sm" id="dash-new-session" type="button">+ Quick Riff</button>
       </div>
     </section>
 
     <section class="stats">
-      <div class="stat"><div class="stat-val">${started} / ${total}</div><div class="stat-lbl">Episodes Started</div></div>
+      <div class="stat"><div class="stat-val">${started} / ${total}</div><div class="stat-lbl">Episodes started</div></div>
       <div class="stat"><div class="stat-val">${s.references} / ${total}</div><div class="stat-lbl">Episode references</div></div>
-      <div class="stat"><div class="stat-val">${s.preliminary}</div><div class="stat-lbl">Sheets with preliminary ideas</div></div>
-      <div class="stat"><div class="stat-val">${DATA.sessions.length}</div><div class="stat-lbl">Writing sessions</div></div>
-      <div class="stat"><div class="stat-val">${DATA.gags.length}</div><div class="stat-lbl">Running Gags Tracked</div></div>
-      <div class="stat"><div class="stat-val">${openDecisions.length}</div><div class="stat-lbl">Open Canon Decisions</div></div>
+      <div class="stat"><div class="stat-val">${s.preliminary}</div><div class="stat-lbl">Preliminary ideas</div></div>
+      <div class="stat"><div class="stat-val">${DATA.sessions.length}</div><div class="stat-lbl">Sessions</div></div>
+      <div class="stat"><div class="stat-val">${DATA.gags.length}</div><div class="stat-lbl">Running gags</div></div>
+      <div class="stat"><div class="stat-val">${openDecisions.length}</div><div class="stat-lbl">Open decisions</div></div>
     </section>
 
-    <section class="card" style="margin-bottom:1.2rem">
+    <section class="card" style="margin-bottom:0.75rem">
       <div class="card-head">
         <h2>Writing progress</h2>
         <div class="chips">
@@ -810,39 +817,41 @@ function viewDashboard() {
         <div class="seg-riffing" style="width:${pct('riffing')}%"></div>
         <div class="seg-template" style="width:${pct('template')}%"></div>
       </div>
-      <div style="margin-top:0.6rem">${seasons}</div>
+      <div>${seasons}</div>
     </section>
 
     <div class="grid-2">
       <section class="card">
         <div class="card-head">
-          <h2>Open Decisions Needing Input</h2>
-          <a class="small" href="#decisions">View all (${DATA.decisions.length})</a>
+          <h2>Open Decisions</h2>
+          <a class="small" href="#decisions">All (${DATA.decisions.length})</a>
         </div>
         ${openDecisions.map(d => `
-          <div style="border-top:1px solid var(--border);padding-top:0.65rem">
+          <div style="border-top:1px solid var(--border);padding-top:0.38rem">
             <div class="card-head">
               <strong><a href="#decisions">${esc(d.title)}</a></strong>
               <span class="${badgeClass(d.status)}">${esc(d.status)}</span>
             </div>
-            <p class="small">${esc(d.category)} · Proposed by ${esc(d.proposed_by || 'Room')}</p>
+            <div class="small">${esc(d.category)} · ${esc(d.proposed_by || 'Room')}</div>
           </div>
-        `).join('') || '<p class="muted">All decisions locked!</p>'}
+        `).join('') || '<p class="muted">All decisions locked.</p>'}
       </section>
 
       <section class="card">
         <div class="card-head">
-          <h2>Recent Writing &amp; Riffing Sessions</h2>
-          <a class="small" href="#sessions">All sessions (${DATA.sessions.length})</a>
+          <h2>Recent Sessions</h2>
+          <a class="small" href="#sessions">All (${DATA.sessions.length})</a>
         </div>
         ${DATA.sessions.slice(0, 5).map(sess => `
-          <div style="border-top:1px solid var(--border);padding-top:0.65rem">
+          <div style="border-top:1px solid var(--border);padding-top:0.38rem">
             <div class="card-head">
               <strong><a href="#sessions">${esc(sess.date)} · ${esc(sess.title)}</a></strong>
               <span class="${badgeClass(sess.status)}">${esc(sess.status)}</span>
             </div>
-            <p class="small">Writers: ${esc((sess.writers || []).join(', '))}</p>
-            ${episodeChips(sess.episodes.slice(0, 8))}
+            <div class="small" style="display:flex;flex-wrap:wrap;gap:0.35rem;align-items:center;margin-top:0.15rem">
+              <span>${esc((sess.writers || []).join(', '))}</span>
+              ${episodeChips(sess.episodes.slice(0, 6))}
+            </div>
           </div>
         `).join('')}
       </section>
@@ -851,23 +860,22 @@ function viewDashboard() {
   `;
 
   document.getElementById('dash-new-session').onclick = () => openQuickModal();
-
 }
 
 function viewEpisodes() {
   const charOptions = DATA.casting.map(c => `<option value="${esc(c.character)}" ${state.epChar === c.character ? 'selected' : ''}>${esc(c.character)}</option>`).join('');
   app.innerHTML = `
-    <div class="card-head" style="margin-bottom:0.8rem">
+    <div class="page-head">
       <div>
-        <h1 style="margin:0;font-size:1.55rem">Breaking Bad 62-Episode Template Board</h1>
-        <p class="muted">Click any episode to view its Breaking Bad backbone, recast characters, parody beats, and open gaps — or edit directly on GitHub.</p>
+        <h1>Episodes (${DATA.episodes.length})</h1>
+        <p>Select any episode to inspect its Breaking Bad backbone, recast characters, parody beats, and open gaps.</p>
       </div>
-      <a class="btn btn-sm" href="${ghBlob('episodes/README.md')}" target="_blank" rel="noopener">Open episodes/ on GitHub</a>
+      <a class="btn btn-primary btn-sm" href="#episode/bb-s01e01">Open Pilot Workspace</a>
     </div>
     <div class="filters">
-      <input id="f-ep-q" type="search" value="${esc(state.epSearch)}" placeholder="Search title, beat, gag, character, guardrail...">
+      <input id="f-ep-q" type="search" value="${esc(state.epSearch)}" placeholder="Search title, beat, gag, character...">
       <select id="f-ep-season">
-        <option value="">All Seasons (1–5)</option>
+        <option value="">All Seasons</option>
         ${[1,2,3,4,5].map(n => `<option value="${n}" ${String(state.epSeason)===String(n)?'selected':''}>Season ${n}</option>`).join('')}
       </select>
       <select id="f-ep-status">
@@ -875,12 +883,12 @@ function viewEpisodes() {
         ${['template','riffing','outlined','drafting','locked'].map(st => `<option value="${st}" ${state.epStatus===st?'selected':''}>${esc(stageLabel(st))}</option>`).join('')}
       </select>
       <select id="f-ep-char">
-        <option value="">Any Recast Character</option>
+        <option value="">Any Character</option>
         ${charOptions}
       </select>
+      <span class="filter-count" id="ep-match-count"></span>
     </div>
-    <p class="small" id="ep-match-count" style="margin:0 0 0.7rem"></p>
-    <div class="grid-cards" id="ep-grid"></div>
+    <div class="compact-list" id="ep-grid"></div>
     ${renderFooter()}
   `;
 
@@ -893,23 +901,31 @@ function viewEpisodes() {
       if (q && !e.search_blob.includes(q)) return false;
       return true;
     });
-    document.getElementById('ep-match-count').textContent = `Showing ${list.length} of ${DATA.episodes.length} episodes`;
-    document.getElementById('ep-grid').innerHTML = list.map(e => `
-      <article class="card clickable" onclick="location.hash='#episode/${e.id}'">
-        <div class="card-head">
-          <div>
-            <div class="small">${esc(e.code)} · ${esc(e.airdate || '')}</div>
-            <h3>${esc(e.title)}</h3>
-          </div>
+    document.getElementById('ep-match-count').textContent = `${list.length} / ${DATA.episodes.length}`;
+    if (!list.length) {
+      document.getElementById('ep-grid').innerHTML = '<div class="item-row muted">No episodes match those filters.</div>';
+      return;
+    }
+    let lastSeason = null;
+    const rows = [];
+    for (const e of list) {
+      if (e.season !== lastSeason) {
+        lastSeason = e.season;
+        const seasonEps = list.filter(x => x.season === lastSeason);
+        rows.push(`<div class="season-group-hdr"><span>Season ${lastSeason}</span><span>${seasonEps.length} episode${seasonEps.length === 1 ? '' : 's'}</span></div>`);
+      }
+      const preview = (e.started && e.premise_preview) || e.screen_order || '';
+      rows.push(`<a class="ep-row" href="#episode/${e.id}">
+        <span class="ep-code">${esc(e.code)}</span>
+        <span class="ep-title" title="${esc(e.title)}">${esc(e.title)}</span>
+        <span class="ep-preview" title="${esc(preview)}">${esc(preview)}</span>
+        <span class="ep-meta">
+          <span class="small">${e.cast.length} cast · ${e.open_gaps} gaps</span>
           <span class="${badgeClass(e.status)}">${esc(stageLabel(e.status))}</span>
-        </div>
-        <p class="muted" style="font-size:0.87rem">${esc(e.started && e.premise_preview || e.screen_order)}</p>
-        <div class="small" style="margin-top:auto;display:flex;justify-content:space-between;padding-top:0.4rem;border-top:1px solid var(--border)">
-          <span>${e.cast.length} recast chars</span>
-          <span>${e.open_gaps} open gaps</span>
-        </div>
-      </article>
-    `).join('') || '<p class="muted">No episodes match those filters.</p>';
+        </span>
+      </a>`);
+    }
+    document.getElementById('ep-grid').innerHTML = rows.join('');
   }
 
   document.getElementById('f-ep-q').oninput = ev => { state.epSearch = ev.target.value; paint(); };
@@ -978,9 +994,9 @@ function sceneWorkspace(ep, requested) {
               <label>Short title (required) <input type="text" name="topic" maxlength="100" required></label>
               <label>Your idea (required) <textarea placeholder="What would you change here?" name="idea" required maxlength="4000"></textarea></label>
               <label>Later consequences (optional) <input type="text" name="later" maxlength="240"></label>
-              <p class="small">${ROOM_MODE === 'local' ? 'Unsent drafts stay on this browser. Clear the fields to remove a draft.' : 'Download to keep a copy before reloading.'} ${room.sync || hosted ? 'Submit only material ready to share publicly.' : liveRoom ? 'Submitted ideas and credit go into the room files.' : 'To post publicly, sign in on GitHub and choose Create.'}</p>
-              <div><button type="submit" class="btn btn-primary">${liveRoom ? 'Submit riff' : 'Review on GitHub ↗'}</button>
-              <button type="button" class="btn" data-save>Download draft</button></div>
+              <p class="small">${ROOM_MODE === 'local' ? 'Unsent drafts stay on this browser. Clear the fields to remove a draft.' : 'Download to keep a copy before reloading.'} ${room.sync || hosted ? 'Submitted riffs and credits save to the room.' : liveRoom ? 'Submitted ideas and credit go into the room files.' : 'Download a structured draft until the live room is connected.'}</p>
+              <div><button type="submit" class="btn btn-primary">${liveRoom ? 'Submit riff' : 'Download draft'}</button>
+              ${liveRoom ? '<button type="button" class="btn" data-save>Download draft</button>' : ''}</div>
               <p role="status" class="small"></p>
             </form>`}
         </div>
@@ -1018,7 +1034,8 @@ function bindSceneForms(ep) {
       const sceneLink = `https://brdy777.github.io/bb-alternate-uni/#episode/${ep.id}/${scene.id}`;
       return {title, body: body + `\n\n[Open scene](${sceneLink})`};
     }
-    form.querySelector('[data-save]').onclick = () => {
+    const saveBtn = form.querySelector('[data-save]');
+    if (saveBtn) saveBtn.onclick = () => {
       const {title, body} = draft();
       downloadText(`${scene.id}-riff.md`, `# ${title}\n\n${body}`);
     };
@@ -1033,13 +1050,9 @@ function bindSceneForms(ep) {
         roomRequest({action:'submit',scene:scene.id,title:topic,kind,idea,later});
         return;
       }
-      const url = `${DATA.repo_url}/issues/new?${new URLSearchParams(draft())}`;
-      if (url.length > 7500) {
-        notice.textContent = 'This draft is too long for a GitHub link. Download it first, then shorten your pitch.';
-        return;
-      }
-      notice.textContent = 'Finish posting on GitHub. Your draft stays in this tab until reload.';
-      window.open(url, '_blank', 'noopener');
+      const {title, body} = draft();
+      downloadText(`${scene.id}-riff.md`, `# ${title}\n\n${body}`);
+      notice.textContent = 'Draft downloaded as Markdown.';
     };
   }
 }
@@ -1086,27 +1099,25 @@ function viewEpisodeDetail(id, requested) {
       <summary>Episode notes · Story, cast &amp; parody premise</summary>
       <div class="byline small">${esc(ep.airdate)} · ${ep.open_gaps} open gaps
         <a href="continuity.html#${ep.id}">Continuity view</a>
-        <a href="${ghEdit(ep.rel_path)}" target="_blank" rel="noopener">Edit episode on GitHub ↗</a>
       </div>` : `
     <div class="detail-nav">
-      <a class="btn btn-sm" href="#episodes">← All 62 Episodes</a>
+      <a class="btn btn-sm" href="#episodes">← All ${DATA.episodes.length} Episodes</a>
       ${prev ? `<a class="btn btn-sm" href="#episode/${prev.id}">← ${esc(prev.code)} ${esc(prev.title)}</a>` : ''}
       ${next ? `<a class="btn btn-sm" href="#episode/${next.id}">${esc(next.code)} ${esc(next.title)} →</a>` : ''}
     </div>
 
     <div class="detail-header">
       <div>
-        <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap">
           <span class="badge">${esc(ep.code)}</span>
           <span class="${badgeClass(ep.status)}">${esc(stageLabel(ep.status))}</span>
           <span class="small">${esc(ep.airdate || '')} · ${ep.open_gaps} open gaps</span>
         </div>
-        <h1 style="margin:0.35rem 0 0;font-size:1.75rem">${esc(ep.title)}</h1>
+        <h1 style="margin:0.25rem 0 0;font-size:1.45rem">${esc(ep.title)}</h1>
       </div>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="${ghEdit(ep.rel_path)}" target="_blank" rel="noopener">✏️ Edit Episode on GitHub</a>
-        <button class="btn btn-amber" id="ep-quick-riff" type="button">💡 Quick-Riff This Episode</button>
-        <a class="btn" href="continuity.html#${esc(ep.id)}">Continuity View</a>
+        <button class="btn btn-primary btn-sm" id="ep-quick-riff" type="button">+ Quick Riff</button>
+        <a class="btn btn-sm" href="continuity.html#${esc(ep.id)}">Continuity View</a>
       </div>
     </div>
 
@@ -1121,16 +1132,13 @@ function viewEpisodeDetail(id, requested) {
         ${ep.earlier.length ? `<div><strong class="small">Earlier setups:</strong> ${episodeChips(ep.earlier)}</div>` : ''}
         ${ep.follow_up.length ? `<div><strong class="small">Follow-through:</strong> ${episodeChips(ep.follow_up)}</div>` : ''}
         <p class="small"><a href="https://breakingbad.fandom.com/wiki/Special:PermanentLink/${ep.wiki_revision}" target="_blank" rel="noopener">Breaking Bad Wiki revision ${ep.wiki_revision}</a></p>
-        <h3 style="margin-top:0.6rem">Recast Characters Appearing Here (${ep.cast.length})</h3>
+        <h3 style="margin-top:0.4rem">Recast Characters Appearing Here (${ep.cast.length})</h3>
         ${castTable}
       </section>
 
-      <div style="display:flex;flex-direction:column;gap:1rem">
+      <div style="display:flex;flex-direction:column;gap:0.7rem">
         <section class="card">
-          <div class="card-head">
-            <h2>${ep.preliminary && !ep.started ? 'Preliminary premise' : 'Parody premise'}</h2>
-            <a class="small" href="${ghEdit(ep.rel_path)}" target="_blank" rel="noopener">Edit ✏️</a>
-          </div>
+          <h2>${ep.preliminary && !ep.started ? 'Preliminary premise' : 'Parody premise'}</h2>
           ${renderMd(ep.premise)}
         </section>
 
@@ -1187,28 +1195,25 @@ function viewEpisodeDetail(id, requested) {
 
 function viewCasting() {
   app.innerHTML = `
-    <div class="card-head" style="margin-bottom:0.8rem">
+    <div class="page-head">
       <div>
-        <h1 style="margin:0;font-size:1.55rem">Master Casting Board (${DATA.casting.length} Characters)</h1>
-        <p class="muted">All alternate actor picks from Ged, Bradymac, AI, and future collaborators — click any character's episodes to jump straight into writing.</p>
-      </div>
-      <div class="hero-actions">
-        <a class="btn btn-primary btn-sm" href="${ghEdit('lore/casting-board.md')}" target="_blank" rel="noopener">✏️ Edit Casting Board</a>
-        <a class="btn btn-amber btn-sm" href="${ghIssue('recast-character.yml')}" target="_blank" rel="noopener">🎭 Suggest a Recast</a>
+        <h1>Casting Board (${DATA.casting.length})</h1>
+        <p>Alternate actor picks across the room. Filter any character straight into their episodes.</p>
       </div>
     </div>
     <div class="filters">
-      <input id="f-cast-q" type="search" value="${esc(state.castSearch)}" placeholder="Search character, actor, contributor (e.g., Ged, Dinklage, Kuby)...">
+      <input id="f-cast-q" type="search" value="${esc(state.castSearch)}" placeholder="Search character, actor, contributor...">
       <select id="f-cast-status">
         <option value="">All Statuses</option>
         ${['Riffing','Dual-Cast','Leading','Locked'].map(st => `<option value="${st}" ${state.castStatus===st?'selected':''}>${esc(st)}</option>`).join('')}
       </select>
+      <span class="filter-count" id="cast-match-count"></span>
     </div>
-    <div class="grid-cards" id="cast-grid"></div>
-    <section class="card" style="margin-top:1.2rem">
-      <h2>Open / Wildcard Pitches</h2>
-      ${renderMd(DATA.casting_wildcards)}
-    </section>
+    <div class="compact-list table-wrap" id="cast-grid"></div>
+    <details class="card" style="margin-top:0.75rem">
+      <summary style="cursor:pointer;color:var(--accent);font-weight:600">Open / Wildcard Pitches</summary>
+      <div style="margin-top:0.5rem">${renderMd(DATA.casting_wildcards)}</div>
+    </details>
     ${renderFooter()}
   `;
 
@@ -1219,20 +1224,20 @@ function viewCasting() {
       if (q && !`${c.character} ${c.picks} ${c.notes}`.toLowerCase().includes(q)) return false;
       return true;
     });
-    document.getElementById('cast-grid').innerHTML = list.map(c => `
-      <article class="card">
-        <div class="card-head">
-          <h3>${esc(c.character)}</h3>
-          <span class="${badgeClass(c.status)}">${esc(c.status)}</span>
-        </div>
-        <p>${inlineMd(c.picks)}</p>
-        <p class="muted" style="font-size:0.86rem">${inlineMd(c.notes)}</p>
-        <div style="margin-top:auto;padding-top:0.5rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
-          <span class="small">Appears in ${c.episode_count} episodes</span>
-          ${c.episode_count ? `<button class="btn btn-sm" type="button" data-char="${esc(c.character)}">Filter Episodes</button>` : ''}
-        </div>
-      </article>
-    `).join('') || '<p class="muted">No characters match.</p>';
+    document.getElementById('cast-match-count').textContent = `${list.length} / ${DATA.casting.length}`;
+    document.getElementById('cast-grid').innerHTML = list.length ? `
+      <table class="clean">
+        <thead><tr><th style="width:13rem">Character</th><th style="width:16rem">AU Recast Picks</th><th>Notes</th><th style="width:7.5rem">Episodes</th></tr></thead>
+        <tbody>${list.map(c => `
+          <tr>
+            <td><strong>${esc(c.character)}</strong> <span class="${badgeClass(c.status)}">${esc(c.status)}</span></td>
+            <td>${inlineMd(c.picks)}</td>
+            <td class="muted">${inlineMd(c.notes)}</td>
+            <td>${c.episode_count ? `<button class="btn btn-sm" type="button" data-char="${esc(c.character)}">${c.episode_count} ep${c.episode_count===1?'':'s'}</button>` : '<span class="small">—</span>'}</td>
+          </tr>
+        `).join('')}</tbody>
+      </table>
+    ` : '<div class="item-row muted">No characters match.</div>';
 
     document.querySelectorAll('#cast-grid button[data-char]').forEach(btn => {
       btn.onclick = () => {
@@ -1252,28 +1257,27 @@ function viewCasting() {
 
 function viewGagsAndLore() {
   const subs = [
-    ['gags', `Running Gags (${DATA.gags.length})`, 'lore/running-gags.md'],
-    ['bible', 'AU Show Bible', 'lore/bible.md'],
-    ['world', 'World Rules & Lore', 'lore/world-rules.md'],
-    ['genesis', 'Original Casting Chat Notes', 'breaking-bad-alternate-universe.md'],
+    ['gags', `Running Gags (${DATA.gags.length})`],
+    ['bible', 'AU Show Bible'],
+    ['world', 'World Rules & Lore'],
+    ['genesis', 'Original Casting Notes'],
   ];
-  const activeMeta = subs.find(s => s[0] === state.loreSub) || subs[0];
 
   let bodyHtml = '';
   if (state.loreSub === 'gags') {
     bodyHtml = `<div class="grid-cards">${DATA.gags.map(g => `
       <article class="card">
         <div class="card-head">
-          <div>
+          <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap">
             <code>${esc(g.id)}</code>
-            <h3 style="margin-top:0.25rem">${esc(g.title)}</h3>
+            <h3>${esc(g.title)}</h3>
           </div>
           <span class="${badgeClass(g.status)}">${esc(g.status)}</span>
         </div>
-        <p class="small"><strong>Characters:</strong> ${esc(g.characters)}</p>
-        <p>${inlineMd(g.core_bit)}</p>
+        <div class="small"><strong>Characters:</strong> ${esc(g.characters)}</div>
+        <p style="font-size:0.86rem">${inlineMd(g.core_bit)}</p>
         ${episodeChips(g.episode_codes)}
-        ${g.gaps ? `<p class="small" style="margin-top:auto;padding-top:0.4rem;border-top:1px solid var(--border)"><strong>Gaps:</strong> ${inlineMd(g.gaps)}</p>` : ''}
+        ${g.gaps ? `<div class="small" style="margin-top:auto;padding-top:0.3rem;border-top:1px solid var(--border)"><strong>Gaps:</strong> ${inlineMd(g.gaps)}</div>` : ''}
       </article>
     `).join('')}</div>`;
   } else if (state.loreSub === 'bible') {
@@ -1285,15 +1289,14 @@ function viewGagsAndLore() {
   }
 
   app.innerHTML = `
-    <div class="card-head" style="margin-bottom:0.8rem">
+    <div class="page-head">
       <div>
-        <h1 style="margin:0;font-size:1.55rem">Running Gags &amp; Alternate Universe Lore</h1>
-        <p class="muted">Shared comedy rules, recurring props, and world-building — open to edit before canon locks.</p>
+        <h1>Gags &amp; Lore</h1>
+        <p>Shared comedy rules, recurring props, and world-building.</p>
       </div>
-      <a class="btn btn-primary btn-sm" href="${ghEdit(activeMeta[2])}" target="_blank" rel="noopener">✏️ Edit ${esc(activeMeta[1])} on GitHub</a>
-    </div>
-    <div class="subtabs">
-      ${subs.map(([k, lbl]) => `<button class="btn btn-sm ${state.loreSub===k?'btn-primary':''}" data-sub="${k}" type="button">${esc(lbl)}</button>`).join('')}
+      <div class="subtabs" style="margin:0">
+        ${subs.map(([k, lbl]) => `<button class="btn btn-sm ${state.loreSub===k?'btn-primary':''}" data-sub="${k}" type="button">${esc(lbl)}</button>`).join('')}
+      </div>
     </div>
     ${bodyHtml}
     ${renderFooter()}
@@ -1306,56 +1309,72 @@ function viewGagsAndLore() {
 
 function viewSessions() {
   app.innerHTML = `
-    <div class="card-head" style="margin-bottom:0.8rem">
+    <div class="page-head">
       <div>
-        <h1 style="margin:0;font-size:1.55rem">Riffing &amp; Writing Sessions</h1>
-        <p class="muted">Each brainstorm gets its own new file in <code>sessions/</code> — zero Git merge conflicts even when five people riff at once!</p>
+        <h1>Sessions (${DATA.sessions.length})</h1>
+        <p>Brainstorm logs and writing notes across the room.</p>
       </div>
-      <a class="btn btn-sm" href="${ghIssue('riff-session.yml')}" target="_blank" rel="noopener">Drop Notes via GitHub Form</a>
+      <button class="btn btn-primary btn-sm" id="toggle-session-composer" type="button" aria-expanded="${state.sessionComposerOpen}">${state.sessionComposerOpen ? 'Close Composer' : '+ New Riff Session'}</button>
     </div>
 
-    <section class="card" style="margin-bottom:1.3rem">
-      <h2>Start a New Riff Session (Saves Directly to GitHub)</h2>
+    <section class="card composer-panel" id="session-composer" ${state.sessionComposerOpen ? '' : 'hidden'}>
+      <div class="card-head">
+        <h2>Draft a New Riff Session</h2>
+        <button class="btn btn-sm" id="close-session-composer" type="button">Close</button>
+      </div>
       <div class="grid-2">
         <div>
           <div class="field"><label for="s-writer">Writers in the room</label><input id="s-writer" type="text" placeholder="Ged, Bradymac"></div>
           <div class="field"><label for="s-title">Session topic</label><input id="s-title" type="text" placeholder="Season 3 Cousins & Larry David Mike riffs"></div>
-          <div class="field"><label for="s-eps">Episodes touched (e.g., S03E01, S03E07, S03E12)</label><input id="s-eps" type="text" placeholder="S03E01, S03E07"></div>
+          <div class="field"><label for="s-eps">Episodes touched (e.g., S03E01, S03E07)</label><input id="s-eps" type="text" placeholder="S03E01, S03E07"></div>
           <div class="field"><label for="s-body">Raw ideas &amp; dialogue bits</label><textarea id="s-body" placeholder="- Idea 1...&#10;- Idea 2..."></textarea></div>
           <div class="hero-actions">
-            <button class="btn btn-amber" id="s-synthesize" type="button">Preview organized notes</button>
-            <button class="btn btn-primary" id="s-save-gh" type="button">Open Pre-filled in GitHub to Save</button>
-            <button class="btn" id="s-copy" type="button">Copy Markdown</button>
-            <button class="btn" id="s-dl" type="button">Download .md</button>
+            <button class="btn btn-amber btn-sm" id="s-synthesize" type="button">Preview organized notes</button>
+            <button class="btn btn-primary btn-sm" id="s-copy" type="button">Copy Markdown</button>
+            <button class="btn btn-sm" id="s-dl" type="button">Download .md</button>
           </div>
         </div>
         <div>
-          <label class="small" style="display:block;margin-bottom:0.35rem">Live Markdown file preview (<code id="s-fname">sessions/${todayISO()}-riff-session.md</code>)</label>
+          <label class="small" style="display:block;margin-bottom:0.25rem">Markdown preview (<code id="s-fname">sessions/${todayISO()}-riff-session.md</code>)</label>
           <div class="preview-box" id="s-preview"></div>
         </div>
       </div>
     </section>
 
-    <div style="display:flex;flex-direction:column;gap:1rem">
-      ${DATA.sessions.map(sess => `
-        <article class="card">
+    <div class="compact-list">
+      ${DATA.sessions.map((sess, i) => `
+        <article class="item-row">
           <div class="card-head">
-            <div>
-              <div class="small">${esc(sess.date)} · Writers: ${esc((sess.writers || []).join(', '))}</div>
-              <h2>${esc(sess.title)}</h2>
+            <div style="display:flex;align-items:baseline;gap:0.5rem;flex-wrap:wrap">
+              <span class="ep-code">${esc(sess.date)}</span>
+              <strong>${esc(sess.title)}</strong>
+              <span class="small">${esc((sess.writers || []).join(', '))}</span>
             </div>
             <div class="hero-actions">
+              ${episodeChips(sess.episodes.slice(0, 8))}
               <span class="${badgeClass(sess.status)}">${esc(sess.status)}</span>
-              <a class="btn btn-sm" href="${ghEdit(sess.rel_path)}" target="_blank" rel="noopener">✏️ Edit</a>
             </div>
           </div>
-          ${episodeChips(sess.episodes)}
-          <div style="margin-top:0.4rem">${renderMd(sess.body)}</div>
+          <details ${i === 0 ? 'open' : ''}>
+            <summary>Session notes</summary>
+            <div style="margin-top:0.4rem">${renderMd(sess.body)}</div>
+          </details>
         </article>
-      `).join('')}
+      `).join('') || '<div class="item-row muted">No sessions recorded yet.</div>'}
     </div>
     ${renderFooter()}
   `;
+
+  function setComposer(open) {
+    state.sessionComposerOpen = open;
+    const panel = document.getElementById('session-composer');
+    const btn = document.getElementById('toggle-session-composer');
+    panel.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    btn.textContent = open ? 'Close Composer' : '+ New Riff Session';
+  }
+  document.getElementById('toggle-session-composer').onclick = () => setComposer(!state.sessionComposerOpen);
+  document.getElementById('close-session-composer').onclick = () => setComposer(false);
 
   function updatePrev() {
     const w = document.getElementById('s-writer').value.trim();
@@ -1372,17 +1391,16 @@ function viewSessions() {
   updatePrev();
   document.getElementById('s-synthesize').onclick = () => {
     const input = document.getElementById('s-body');
-  const result = synthesizeRawSession(input.value);
-  if (!input.value.trim() || !confirm('Apply this formatting? The original will be included below.\n\n' + result.body)) return;
+    const result = synthesizeRawSession(input.value);
+    if (!input.value.trim() || !confirm('Apply this formatting? The original will be included below.\n\n' + result.body)) return;
     if (!document.getElementById('s-title').value.trim() && result.topic) document.getElementById('s-title').value = result.topic;
     if (!document.getElementById('s-eps').value.trim() && result.episodes) document.getElementById('s-eps').value = result.episodes;
     if (!document.getElementById('s-writer').value.trim() && result.writers.length) document.getElementById('s-writer').value = result.writers.join(', ');
     input.value = result.body + '\n\n## Original input\n\n' + input.value.split('\n').map(line => '    ' + line).join('\n');
     updatePrev();
-    toast('Raw input synthesized into session Markdown!');
+    toast('Raw input organized into session Markdown.');
   };
-  document.getElementById('s-save-gh').onclick = () => { const { fname, md } = updatePrev(); saveToGitHubOrCopy('sessions', fname, md); };
-  document.getElementById('s-copy').onclick = () => { const { md } = updatePrev(); navigator.clipboard?.writeText(md); toast('Copied session Markdown!'); };
+  document.getElementById('s-copy').onclick = () => { const { md } = updatePrev(); navigator.clipboard?.writeText(md); toast('Copied session Markdown.'); };
   document.getElementById('s-dl').onclick = () => { const { fname, md } = updatePrev(); downloadText(fname, md); toast(`Downloaded ${fname}`); };
 }
 
@@ -1391,42 +1409,24 @@ function viewDecisions() {
   const filtered = DATA.decisions.filter(d => !state.decStatus || d.status === state.decStatus);
 
   app.innerHTML = `
-    <div class="card-head" style="margin-bottom:0.8rem">
+    <div class="page-head">
       <div>
-        <h1 style="margin:0;font-size:1.55rem">Parody &amp; Canon Decisions (${DATA.decisions.length})</h1>
-        <p class="muted">Track major story, casting, and lore forks from <code>riffing</code> → <code>proposed</code> → <code>locked</code> (or keep runner-ups alive as <code>alternate</code>!).</p>
+        <h1>Canon Decisions (${DATA.decisions.length})</h1>
+        <p>Track major story, casting, and lore forks from <code>riffing</code> → <code>proposed</code> → <code>locked</code> or <code>alternate</code>.</p>
       </div>
-      <a class="btn btn-amber btn-sm" href="${ghIssue('lore-or-decision.yml')}" target="_blank" rel="noopener">Propose via GitHub Form</a>
+      <div class="hero-actions">
+        <div class="subtabs" style="margin:0">
+          ${['','riffing','proposed','locked','alternate'].map(st => `<button class="btn btn-sm ${state.decStatus===st?'btn-primary':''}" data-dec="${st}" type="button">${st || 'All'}</button>`).join('')}
+        </div>
+        <button class="btn btn-primary btn-sm" id="toggle-dec-composer" type="button" aria-expanded="${state.decComposerOpen}">${state.decComposerOpen ? 'Close Composer' : '+ Propose Decision'}</button>
+      </div>
     </div>
 
-    <div class="subtabs">
-      ${['','riffing','proposed','locked','alternate'].map(st => `<button class="btn btn-sm ${state.decStatus===st?'btn-primary':''}" data-dec="${st}" type="button">${st || 'All'}</button>`).join('')}
-    </div>
-
-    <div style="display:flex;flex-direction:column;gap:1rem;margin-bottom:1.4rem">
-      ${filtered.map(d => `
-        <article class="card">
-          <div class="card-head">
-            <div>
-              <div class="small"><code>${esc(d.id)}</code> · ${esc(d.category)} · Proposed by ${esc(d.proposed_by || 'Room')}</div>
-              <h2>${esc(d.title)}</h2>
-            </div>
-            <div class="hero-actions">
-              <span class="${badgeClass(d.status)}">${esc(d.status)}</span>
-              <a class="btn btn-sm" href="${ghEdit(d.rel_path)}" target="_blank" rel="noopener">✏️ Edit / Vote on GitHub</a>
-            </div>
-          </div>
-          ${episodeChips(d.episodes)}
-          <details style="margin-top:0.35rem" ${filtered.length <= 3 ? 'open' : ''}>
-            <summary style="cursor:pointer;color:var(--accent);font-weight:600">Read options, rationale &amp; continuity impact</summary>
-            <div style="margin-top:0.7rem">${renderMd(d.body)}</div>
-          </details>
-        </article>
-      `).join('') || '<p class="muted">No decisions in this status yet.</p>'}
-    </div>
-
-    <section class="card">
-      <h2>Propose a New Canon Decision (Saves Directly to GitHub)</h2>
+    <section class="card composer-panel" id="dec-composer" ${state.decComposerOpen ? '' : 'hidden'}>
+      <div class="card-head">
+        <h2>Draft a New Canon Decision</h2>
+        <button class="btn btn-sm" id="close-dec-composer" type="button">Close</button>
+      </div>
       <div class="grid-2">
         <div>
           <div class="field"><label for="d-title">Decision title</label><input id="d-title" type="text" placeholder="e.g., Who plays Holly White?"></div>
@@ -1437,22 +1437,55 @@ function viewDecisions() {
           <div class="field"><label for="d-eps">Episodes affected</label><input id="d-eps" type="text" placeholder="S02E11, S05E14"></div>
           <div class="field"><label for="d-choice">The choice &amp; options</label><textarea id="d-choice" placeholder="Explain the pitch and options A / B..."></textarea></div>
           <div class="hero-actions">
-            <button class="btn btn-primary" id="d-save-gh" type="button">Open Pre-filled in GitHub</button>
-            <button class="btn" id="d-copy" type="button">Copy Markdown</button>
+            <button class="btn btn-primary btn-sm" id="d-copy" type="button">Copy Markdown</button>
+            <button class="btn btn-sm" id="d-dl" type="button">Download .md</button>
           </div>
         </div>
         <div>
-          <label class="small" style="display:block;margin-bottom:0.35rem">Preview (<code id="d-fname">decisions/${nextNum}-new-decision.md</code>)</label>
+          <label class="small" style="display:block;margin-bottom:0.25rem">Preview (<code id="d-fname">decisions/${nextNum}-new-decision.md</code>)</label>
           <div class="preview-box" id="d-preview"></div>
         </div>
       </div>
     </section>
+
+    <div class="compact-list">
+      ${filtered.map(d => `
+        <article class="item-row">
+          <div class="card-head">
+            <div style="display:flex;align-items:baseline;gap:0.45rem;flex-wrap:wrap">
+              <code>${esc(d.id)}</code>
+              <strong>${esc(d.title)}</strong>
+              <span class="small">${esc(d.category)} · ${esc(d.proposed_by || 'Room')}</span>
+            </div>
+            <div class="hero-actions">
+              ${episodeChips(d.episodes)}
+              <span class="${badgeClass(d.status)}">${esc(d.status)}</span>
+            </div>
+          </div>
+          <details ${filtered.length <= 2 ? 'open' : ''}>
+            <summary>Options, rationale &amp; continuity impact</summary>
+            <div style="margin-top:0.45rem">${renderMd(d.body)}</div>
+          </details>
+        </article>
+      `).join('') || '<div class="item-row muted">No decisions in this status yet.</div>'}
+    </div>
     ${renderFooter()}
   `;
 
   document.querySelectorAll('[data-dec]').forEach(btn => {
     btn.onclick = () => { state.decStatus = btn.dataset.dec; viewDecisions(); };
   });
+
+  function setDecComposer(open) {
+    state.decComposerOpen = open;
+    const panel = document.getElementById('dec-composer');
+    const btn = document.getElementById('toggle-dec-composer');
+    panel.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    btn.textContent = open ? 'Close Composer' : '+ Propose Decision';
+  }
+  document.getElementById('toggle-dec-composer').onclick = () => setDecComposer(!state.decComposerOpen);
+  document.getElementById('close-dec-composer').onclick = () => setDecComposer(false);
 
   function buildDec() {
     const t = document.getElementById('d-title').value.trim() || 'New Parody Decision';
@@ -1470,41 +1503,36 @@ function viewDecisions() {
   }
   ['d-title','d-cat','d-by','d-eps','d-choice'].forEach(id => { document.getElementById(id).oninput = buildDec; });
   buildDec();
-  document.getElementById('d-save-gh').onclick = () => { const { fname, md } = buildDec(); saveToGitHubOrCopy('decisions', fname, md); };
-  document.getElementById('d-copy').onclick = () => { const { md } = buildDec(); navigator.clipboard?.writeText(md); toast('Copied decision Markdown!'); };
+  document.getElementById('d-copy').onclick = () => { const { md } = buildDec(); navigator.clipboard?.writeText(md); toast('Copied decision Markdown.'); };
+  document.getElementById('d-dl').onclick = () => { const { fname, md } = buildDec(); downloadText(fname, md); toast(`Downloaded ${fname}`); };
 }
 
 function viewScripts() {
-  const starterFountain = `Title: New Parody Scene\nEpisode: S01E03\nStatus: Rough Draft\nAuthor: Your Name\n\nINT. BASEMENT - DAY\n\n[[Casting note: Peter Dinklage as Walt, Dwayne "The Rock" Johnson as Krazy-8.]]\n\nWALT\nHold still, I think I just need one more inch on the bike lock.\n\n> CUT TO BLACK.\n`;
-
   app.innerHTML = `
-    <div class="card-head" style="margin-bottom:0.8rem">
+    <div class="page-head">
       <div>
-        <h1 style="margin:0;font-size:1.55rem">Draft Scripts &amp; Side-by-Side Reviews</h1>
-        <p class="muted">Plain-text Fountain screenplays in <code>parody/scripts/</code> rendered right in your browser.</p>
+        <h1>Scripts (${DATA.scripts.length})</h1>
+        <p>Fountain screenplay drafts rendered in the browser.</p>
       </div>
-      <div class="hero-actions">
-        <a class="btn btn-primary btn-sm" href="${ghNewFile('parody/scripts', 's01e03-new-scene.fountain', starterFountain)}" target="_blank" rel="noopener">+ Start New Script on GitHub</a>
-        <a class="btn btn-sm" href="review.html">Open Side-by-Side Reviews</a>
-      </div>
+      <a class="btn btn-sm" href="review.html">Side-by-Side Reviews</a>
     </div>
 
-    <div style="display:flex;flex-direction:column;gap:1.2rem">
-      ${DATA.scripts.map(sc => `
-        <article class="card">
+    <div class="compact-list">
+      ${DATA.scripts.map((sc, i) => `
+        <article class="item-row">
           <div class="card-head">
-            <div>
-              <div class="small"><code>${esc(sc.rel_path)}</code></div>
-              <h2>${esc(sc.title)}</h2>
+            <div style="display:flex;align-items:baseline;gap:0.5rem;flex-wrap:wrap">
+              <strong>${esc(sc.title)}</strong>
+              <code>${esc(sc.rel_path)}</code>
             </div>
-            <div class="hero-actions">
-              ${sc.review_id ? `<a class="btn btn-sm" href="review.html#${esc(sc.review_id)}">Side-by-Side Review</a>` : ''}
-              <a class="btn btn-primary btn-sm" href="${ghEdit(sc.rel_path)}" target="_blank" rel="noopener">✏️ Edit Script on GitHub</a>
-            </div>
+            ${sc.review_id ? `<a class="btn btn-sm" href="review.html#${esc(sc.review_id)}">Side-by-Side Review</a>` : ''}
           </div>
-          ${renderFountain(sc.content)}
+          <details ${i === 0 ? 'open' : ''}>
+            <summary>Read screenplay</summary>
+            <div style="margin-top:0.5rem">${renderFountain(sc.content)}</div>
+          </details>
         </article>
-      `).join('')}
+      `).join('') || '<div class="item-row muted">No scripts yet.</div>'}
     </div>
     ${renderFooter()}
   `;
