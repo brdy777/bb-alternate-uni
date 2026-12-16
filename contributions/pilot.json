@@ -22,5 +22,25 @@
     "title": "Change the turning point",
     "idea": "Could Hank bring Walt into the story another way? Consider how the choice of actor changes that encounter.",
     "source": "sessions/2026-12-16-pilot-episode-riffs.md"
+  },
+  {
+    "id": "riff-c9a58ed745a93e95eb6efe4e",
+    "scene": "pilot-breakfast",
+    "kind": "Gag",
+    "title": "The other half of the toast",
+    "idea": "Junior takes a bite as Cavill. Cut to Momoa chewing. Skyler studies him for a long second, then turns the toast over. “You missed the buttered side.”",
+    "later": "",
+    "author": "Codex",
+    "status": "proposed",
+    "source": "contributions/pilot.json",
+    "created": "2026-12-16T13:36:06+00:00",
+    "history": [
+      {
+        "by": "Codex",
+        "at": "2026-12-16T13:36:06+00:00",
+        "action": "submit",
+        "note": ""
+      }
+    ]
   }
 ]
