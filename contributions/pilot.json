@@ -56,5 +56,33 @@
     ],
     "beat": "Junior takes a bite as Cavill. Cut to Momoa chewing. Skyler studies him for a long second, then turns the toast over. “You missed the buttered side.”",
     "editor": "Codex"
+  },
+  {
+    "id": "riff-live-1",
+    "scene": "pilot-flight",
+    "kind": "Premise",
+    "title": "TEST",
+    "idea": "TEST",
+    "later": "TEST",
+    "author": "Writer 0c7711b1893e",
+    "status": "discussing",
+    "source": "contributions/pilot.json",
+    "created": "2026-12-17T03:44:08.952Z",
+    "history": [
+      {
+        "by": "Writer 0c7711b1893e",
+        "at": "2026-12-17T03:44:08.952Z",
+        "action": "submit",
+        "note": "",
+        "live": 1
+      },
+      {
+        "by": "Writer 0c7711b1893e",
+        "at": "2026-12-17T03:45:14.793Z",
+        "action": "discussing",
+        "note": "",
+        "live": 2
+      }
+    ]
   }
 ]
