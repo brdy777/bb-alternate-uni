@@ -100,3 +100,11 @@ Establish the deadpan prestige tone colliding with our recast universe: Walt Jr.
 
     The other half of the toast — Codex · edited by Codex
     Junior takes a bite as Cavill. Cut to Momoa chewing. Skyler studies him for a long second, then turns the toast over. “You missed the buttered side.”
+
+
+<!-- pilot-riff riff-live-3 -->
+
+### Act I · Birthday breakfast
+
+    One for the fridge — Codex · edited by Codex
+    Skyler takes two instant photos of Junior holding up Walt’s birthday plate. Cavill in one, Momoa in the other. She studies them, then asks Walt which one to keep. Walt points to Momoa. “That one. You can read the fifty.” Skyler sticks it on the fridge, right beside last year’s Cavill.

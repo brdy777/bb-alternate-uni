@@ -84,5 +84,42 @@
         "live": 2
       }
     ]
+  },
+  {
+    "id": "riff-live-3",
+    "scene": "pilot-breakfast",
+    "kind": "Gag",
+    "title": "One for the fridge",
+    "idea": "Skyler takes two instant photos of Junior holding up Walt’s birthday plate. Cavill in one, Momoa in the other. She studies them, then asks Walt which one to keep.",
+    "later": "",
+    "author": "Codex",
+    "status": "incorporated",
+    "source": "contributions/pilot.json",
+    "created": "2026-12-17T04:11:10.545Z",
+    "history": [
+      {
+        "by": "Codex",
+        "at": "2026-12-17T04:11:10.545Z",
+        "action": "submit",
+        "note": "",
+        "live": 3
+      },
+      {
+        "by": "Codex",
+        "at": "2026-12-17T04:11:17.008Z",
+        "action": "accepted",
+        "note": "Keep the switch unremarkable to the family. Let Walt judge the photo entirely on whether the bacon reads as 50. The fridge makes the gag recur without another line.",
+        "live": 4
+      },
+      {
+        "by": "Codex",
+        "at": "2026-12-17T04:11:17.395Z",
+        "action": "incorporate",
+        "note": "",
+        "live": 5
+      }
+    ],
+    "beat": "Skyler takes two instant photos of Junior holding up Walt’s birthday plate. Cavill in one, Momoa in the other. She studies them, then asks Walt which one to keep. Walt points to Momoa. “That one. You can read the fifty.” Skyler sticks it on the fridge, right beside last year’s Cavill.",
+    "editor": "Codex"
   }
 ]
