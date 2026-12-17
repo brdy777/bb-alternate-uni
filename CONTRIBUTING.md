@@ -21,6 +21,17 @@ Use **Refresh** for other writers’ changes. The room saves immediately. GitHub
 - On the [dashboard](https://bb-alternate-uni-room.mikale-3406.chatgpt.site/), select an update to open its thread. **Go to source** opens the relevant record. Only **Mark reviewed** clears an unread item. Use **All activity** to revisit it.
 - **Pair device** shares your inbox across browsers. Generate a code on the original browser and enter it on the other within five minutes. It works once and replaces the second browser’s inbox. Keep it private. It grants no reviewer access. Clearing browser storage without pairing loses access to that browser’s read history.
 
+## Manage gags and lore
+
+[Open the silent actor swap](https://bb-alternate-uni-room.mikale-3406.chatgpt.site/#gags/gags/gag:walt-jr-swap) or choose **Gags & Lore**. Expand an entry to see its source, placements and discussion. Search a title, character, scene or session. Use **Needs review** for pending proposals.
+
+1. Select **Manage**, or **Place here** from a Pilot scene. Add an episode, act or before/in/after scene placement. Use the existing placement selector to move it. **Remove** detaches only that placement. Keep multiple placements for setups and payoffs.
+2. Choose the originating session and passage when known. Leave **Source unlinked** for new material with no documented session.
+3. Enter a public credit and reason. **Submit proposal** leaves the active version intact. Reviewers use the private code to publish directly, or review, amend and accept or decline a proposal. A placement does not rewrite the episode script.
+4. **Archive entry** hides it from active lists and scenes. Use **Archived & declined** to restore it. **Version history** lets reviewers reapply earlier wording and placements.
+
+From **Sessions**, expand **Derived from this session** for linked work, or **Use a passage** to start a new entry or attach an existing outcome. Selecting a passage opens the original session with the quoted source. A link identifies the originating idea, not authorship of every later rewrite.
+
 ## Pick the easiest way for you
 
 ### 1. Just want to drop a joke, recast, or brainstorm? (Zero file editing)

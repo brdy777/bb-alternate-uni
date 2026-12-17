@@ -7,6 +7,7 @@ both locally and in GitHub Actions without needing wiki/local/.
 from __future__ import annotations
 
 import json
+import board
 import re
 from collections import Counter
 from writing import STAGES, attach_writing
@@ -397,12 +398,14 @@ def build_writers_room() -> Path:
         "scripts": scripts,
     }
 
+    payload["board"] = board.build(payload)
     BUILD.mkdir(exist_ok=True)
     data_json = json.dumps(payload, ensure_ascii=False).replace("<", r"\u003c")
     pilot_js = TEMPLATE.with_name("pilot.js").read_text(encoding="utf8")
     html = TEMPLATE.read_text(encoding="utf-8").replace("/*PILOT_JS*/", pilot_js)
     for ext in ("js", "css"):
         html = html.replace(f"/*COMMUNITY_{ext}*/", TEMPLATE.with_name("community." + ext).read_text(encoding="utf8"))
+        html = html.replace(f"/*BOARD_{ext}*/", TEMPLATE.with_name("board." + ext).read_text(encoding="utf8"))
     html = html.replace("/*ROOM_DATA*/", data_json, 1)
     out = BUILD / "index.html"
     out.write_text(html, encoding="utf-8")

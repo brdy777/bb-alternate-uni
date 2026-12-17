@@ -239,6 +239,7 @@ function riffCard(r) {
     <p>${esc(r.beat || current)}</p>
     ${r.later ? `<p class="small">Later · ${esc(r.later)}</p>` : ''}
     <details ${room.focus === r.id ? 'open' : ''}><summary>${liveRoom && (!hosted || room.editor) ? 'Review & discussion' : 'History'}</summary>
+      ${sourceControls('riff:'+r.id)}
       ${r.beat || r.revisionText ? `<p>Original · ${esc(r.idea)}</p>` : ''}
       ${(r.history||[]).map(h=>`<p class="small"><b>${esc(h.by)}</b> · ${esc(h.action)} · ${esc(h.at.slice(0,10))}
         ${esc([h.note,h.idea].filter(Boolean).join('\n'))}</p>`).join('')}

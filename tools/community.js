@@ -47,7 +47,7 @@ function characterCard(c){
   const original=[...new Set(episodes.flatMap(ep=>ep.cast.filter(x=>x.character===c.character).map(x=>x.original)))].join(', ');
   return `<div class="profile">
     ${hosted&&photo?`<figure><img loading="lazy" src="/portraits/${photo.sha256}" alt="${esc(c.character)}" width="106" height="106"><figcaption><a href="https://breakingbad.fandom.com/wiki/File:${encodeURIComponent(photo.file)}" target="_blank" rel="noopener">Wiki photo</a> · ${esc(photo.credit)}</figcaption></figure>`:''}
-    <div><b>${esc(original||'Original performer unlisted')}</b><p>${inlineMd(c.notes)}</p>
+    <div>${sourceControls(castKey(c.character))}<b>${esc(original||'Original performer unlisted')}</b><p>${inlineMd(c.notes)}</p>
     ${decisions.map(d=>`<a href="#decisions/${d.id}">${esc(d.title)}</a>`).join(' · ')}
     <details><summary>Appearances (${episodes.length})</summary>${episodeChips(episodes.map(e=>e.code))}</details>
     <details><summary>Individual picks &amp; contributors</summary>${currentPicks(c).split(/ · | \+ /).map(p=>`<p>${esc(p)} ${noteButton('pick:'+key+':'+fingerprint(p),c.character+' · '+p,p)}</p>`).join('')}</details>
@@ -80,6 +80,7 @@ function targetLink(target,scene){
   if(kind==='cast'||kind==='pick')return '#casting/'+id;
   if(kind==='decision')return '#decisions/'+id;
   if(kind==='session')return '#sessions/'+encodeURIComponent(DATA.sessions.find(s=>escapeId(s.rel_path)===id)?.rel_path||'');
+  if(isBoardKey(target)&&boardState(target).shown)return boardHref(target);
   if(kind==='lore')return '#gags/'+id;
   if(kind==='gag')return '#gags/gags';
   return '#scripts';
@@ -89,6 +90,8 @@ function describe(n){
   return `<div class="small">${esc(n.by)} · ${esc(n.action)} · ${esc(when(n.at))}</div>
     ${n.quote?`<blockquote>${esc(n.quote)}</blockquote>`:''}
     ${n.before?`<p><del>${esc(n.before)}</del><br><b>${esc(n.after)}</b></p>`:''}
+    ${n.record?versionSummary(n.record):''}
+    ${n.source?passageLink(n.source,true):''}
     ${n.note?`<p>${esc(n.note)}</p>`:''}`;
 }
 function inbox(){
@@ -96,7 +99,7 @@ function inbox(){
   return `<section class="card inbox">
     <div class="card-head"><strong id="review-count">Needs review</strong>
     <div class="hero-actions">
-      <select id="feed-filter" aria-label="Filter updates">${[['new','Unread'],['notes','Notes & proposals'],['cast','Casting'],['writing','Riffs'],['all','All activity']].map(([id,name])=>`<option value="${id}" ${id===activity.filter?'selected':''}>${name}</option>`).join('')}</select>
+      <select id="feed-filter" aria-label="Filter updates">${[['new','Unread'],['notes','Notes & proposals'],['cast','Casting'],['board','Gags & lore'],['writing','Riffs'],['all','All activity']].map(([id,name])=>`<option value="${id}" ${id===activity.filter?'selected':''}>${name}</option>`).join('')}</select>
       <button class="btn btn-sm" data-refresh-feed>Refresh</button>
       <button class="btn btn-sm" data-pair-open>Pair device</button>
     </div></div><div class="small" id="feed-info" role="status"></div><div id="feed-list"></div></section>`;
@@ -119,7 +122,7 @@ function paintFeed(){
   document.getElementById('review-count').textContent='Needs review · '+unread.length;
   document.getElementById('feed-info').textContent=activity.error || (activity.temporary?'Storage blocked. Read status lasts only in this tab.':activity.ready?'':'Checking the room…');
   const filter=activity.filter;
-  const items=filter==='new'?unread:all.filter(n=>filter==='all'||(filter==='writing'?n.key.startsWith('r'):filter==='cast'?n.action==='cast':['note','proposal'].includes(n.action)));
+  const items=filter==='new'?unread:all.filter(n=>filter==='all'||(filter==='writing'?n.key.startsWith('r'):filter==='cast'?n.action==='cast':filter==='board'?isBoardKey(n.target):['note','proposal'].includes(n.action)));
   box.innerHTML=items.map(n=>`<article class="update">
     <button class="thread-btn" data-event="${n.key}">${esc(n.label)}</button>
     <div><span class="small">${esc(n.by)} · ${esc(n.action)} · ${esc(when(n.at))}</span>
@@ -134,6 +137,20 @@ async function refreshActivity(){
       const result=await shared('feed',{after:activity.notes.at(-1)?.seq||0,riffs:activity.writing.at(-1)?.seq||0});
       activity.notes.push(...result.notes);
       activity.writing.push(...result.writing);
+      if(result.notes.some(n=>n.record||n.source!==undefined||n.action==='decline')){
+        paintBoard();
+        const board=app.querySelector('.scene-board');
+        if(board)board.outerHTML=sceneBoard(pilot.scenes.find(s=>s.id===location.hash.split('/')[2])||pilot.scenes[0]);
+        for(const panel of app.querySelectorAll('.outcomes')){
+          const session=DATA.sessions.find(s=>panel.parentElement.id==='sessions-'+encodeURIComponent(s.rel_path));
+          if(session){
+            const opened=panel.open,container=panel.parentElement;
+            container.querySelector('[data-derive]')?.remove();
+            panel.outerHTML=sessionOutcomes(session);
+            container.querySelector('.outcomes').open=opened;
+          }
+        }
+      }
       activity.seen=new Set(result.seen);
       activity.ready=true;
       activity.error='';
@@ -152,6 +169,7 @@ async function refreshActivity(){
 function openPanel(title,body){
   notePanel.innerHTML=`<div class="card-head"><strong id="thread-title">${esc(title)}</strong><button class="btn btn-sm" data-close>Close</button></div>${body}`;
   if(!notePanel.open)notePanel.showModal();
+  notePanel.scrollTop=0;
 }
 function openThread(target,label,quote='',event=null){
   const records=timeline().filter(n=>n.target===target);
@@ -161,6 +179,7 @@ function openThread(target,label,quote='',event=null){
   if(!quote)quote=records.find(n=>n.quote)?.quote||'';
   notePanel.dataset.version=versionOf(target);
   openPanel(label,`<div class="byline small">
+    ${isBoardKey(target)&&boardState(target).shown?manageButton(target):''}
     <a data-source-link href="${esc(targetLink(target,event?.scene))}">Go to source</a>
     ${event&&!activity.seen.has(event.key)?`<button class="btn btn-sm" data-ack="${event.key}">Mark reviewed</button>`:''}
     </div>

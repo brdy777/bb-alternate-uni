@@ -132,3 +132,9 @@ Set both server environment variables through the hosting provider's secret stor
 Start `python tools/pilot_room.py --no-browser` after building. The API uses the configured identity and role.
 This prototype assumes a single writer process, local filesystem and manual Git sync. Back up the checkout before
 redeployment. No shared service is provisioned by the launcher.
+
+### Pilot editorial board
+
+The public discussion import also carries proposals, decisions, version snapshots and session links. Markdown provides the baseline. The latest published, accepted or restored snapshot controls each live entry. The original files and decisions stay intact. A declined suggestion never changes the published record. Archiving hides the entry from active placement lists.
+
+Session passages use a digest of their source path and text. Keep original sessions intact when adding outcomes. Rebuild with `python tools/review.py` and `python tools/board.py` after changes to the underlying roster, scenes, sessions or decisions. The latter generates the hosted validation catalog in worker/board.js. Include worker/editorial.js from tools/live/editorial.mjs before discussion.js in the hosted build. Deploy matching validator and catalog changes together. No new database tables are needed.

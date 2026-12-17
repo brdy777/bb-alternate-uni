@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {createHash} from 'node:crypto';
 const read=file=>readFileSync('tools/live/'+file,'utf8');
-const src='const library={cast:{jesse:"First"}};\n'+read('discussion.mjs')+read('worker.mjs');
+const src='const library={cast:{jesse:"First"}};\n'+'const boardSeed={records:{"gag:toast":{title:"Toast"}},slots:{"at:pilot-breakfast":"Breakfast"},passages:{first:{}},outcomes:{"cast:jesse":{}}};'+read('editorial.mjs')+read('discussion.mjs')+read('worker.mjs');
 const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
 test('guest activity, conflict checks, named reviewers, independent receipts and one-use pairing',async()=>{
   const db=new DatabaseSync(':memory:');
@@ -40,5 +40,19 @@ test('guest activity, conflict checks, named reviewers, independent receipts and
   assert.equal(feed.notes[1].after,'Second');
   assert.deepEqual(feed.seen,['n1']);
   assert.equal(JSON.stringify(feed).includes(nonce),false);
+  const record={title:'Toast',body:'Two slices',source:'first',slots:['at:pilot-breakfast']};
+  const gag={target:'gag:toast',record};
+  await send('publish',gag,'b',403);
+  await send('suggest',{...gag,record:{...record,slots:['at:bogus']}},'b',400);
+  const proposal=(await send('suggest',gag)).seq;
+  await send('accept',{...gag,proposal,version:proposal},'b',403);
+  const accepted=(await send('accept',{...gag,proposal,version:proposal},'b',200,'correct')).seq;
+  await send('decline',{...gag,proposal,version:accepted},'b',409,'correct');
+  const archived=(await send('archive',{...gag,version:accepted},'b',200,'correct')).seq;
+  await send('suggest',{...gag,version:archived},'b',409);
+  await send('restore',{...gag,version:archived},'b',200,'correct');
+  assert.equal((await send('feed')).notes.at(-1).record.body,'Two slices');
+  await send('origin',{source:'first',version:2},'a',403);
+  await send('origin',{source:'first',version:2},'a',200,'correct');
   db.close();
 });

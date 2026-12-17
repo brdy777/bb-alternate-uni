@@ -44,6 +44,36 @@ def replay(room, events):
     return after
 
 
+def editorial_fields(row):
+    """Only accept the public board snapshot. Never import arbitrary request fields."""
+    action = row["action"]
+    extra = set()
+    if action in {"accept", "decline"}:
+        if type(row.get("proposal")) is not int or not 0 < row["proposal"] < row["seq"]:
+            raise ValueError("Invalid proposal reference")
+        extra.add("proposal")
+    if action in {"suggest", "publish", "accept", "archive", "restore"}:
+        record = row.get("record")
+        fields = dict(title=140, body=4000, characters=600, gaps=1200, alternatives=1200)
+        if (not isinstance(record, dict) or set(record) != set(fields) | {"slots", "source"}
+                or not all(isinstance(record[k], str) and len(record[k]) <= limit
+                           for k,limit in fields.items())
+                or not record["title"].strip() or not record["body"].strip()
+                or not isinstance(record["slots"],list) or len(record["slots"])>129
+                or not all(isinstance(slot,str) and re.fullmatch(
+                    r"episode|act:[a-z-]+|(?:before|at|after):pilot-[a-z0-9-]+", slot)
+                    for slot in record["slots"])):
+            raise ValueError("Invalid board version")
+        extra.add("record")
+    if action == "origin" or "record" in extra:
+        source = row.get("source") if action == "origin" else record["source"]
+        if not isinstance(source,str) or not re.fullmatch(r"(?:[a-f0-9]{20})?", source):
+            raise ValueError("Invalid source")
+        if action == "origin":
+            extra.add("source")
+    return extra
+
+
 def append_discussion(rows, batch):
     """Reject unexpected fields (including receipt or credential data) before Git."""
     if not isinstance(batch, list) or len(batch) > 100:
@@ -54,8 +84,8 @@ def append_discussion(rows, batch):
             limits.update(before=4000, after=800)
             if not row["target"].startswith("cast:"):
                 raise ValueError("Invalid casting target")
-        if (set(row) != set(limits) | {"seq"} or type(row["seq"]) is not int
-                or row["seq"] != len(rows)+1 or row["action"] not in ("note","proposal","cast")
+        if (set(row) != set(limits) | {"seq"} | editorial_fields(row) or type(row["seq"]) is not int
+                or row["seq"] != len(rows)+1 or row["action"] not in ("note","proposal","cast","suggest","accept","decline","archive","restore","publish","origin")
                 or not all(isinstance(row[k], str) and len(row[k]) <= limit
                            and (k == "quote" or row[k].strip()) for k,limit in limits.items())
                 or not re.fullmatch(r"(episode|act|scene|riff|cast|pick|gag|lore|session|decision|script|line):[a-z0-9._:-]+", row["target"])

@@ -39,7 +39,7 @@ async function discussion(req,env,input,editor,actor) {
     return json({notes:notes.results.map(r=>({...JSON.parse(r.body),seq:r.seq})),
       writing:writing.results.map(r=>JSON.parse(r.body)),seen:seen.results.map(r=>r.item)});
   }
-  if(!['note','proposal','cast'].includes(action)) return bad('Unknown action.');
+  if(!['note','proposal','cast',...editorialActions].includes(action)) return bad('Unknown action.');
   if(action==='cast'&&!editor) return bad('Reviewer code required.',403);
   const target=field(input,'target',180);
   if(!/^(episode|act|scene|riff|cast|pick|gag|lore|session|decision|script|line):[a-z0-9._:-]+$/.test(target))
@@ -54,6 +54,10 @@ async function discussion(req,env,input,editor,actor) {
   if(existing) return json({seq:existing.seq});
   const version=input.version;
   if(!Number.isSafeInteger(version)||version<0) return bad('Refresh this thread.');
+  if(editorialActions.includes(action)){
+    const failure=await editorial(db,input,body,editor);
+    if(failure)return failure;
+  }
   if(action==='cast'){
     if(!target.startsWith('cast:') || !Object.hasOwn(library.cast,target.slice(5)))return bad('Unknown character.');
     const prev=await db.prepare("SELECT body FROM discussion WHERE target=? AND json_extract(body,'$.action')='cast' ORDER BY seq DESC LIMIT 1").bind(target).first();

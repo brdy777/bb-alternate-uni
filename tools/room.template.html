@@ -380,6 +380,7 @@
     .pitch input, .pitch select, .pitch textarea { font-size: 16px; }
   }
 /*COMMUNITY_css*/
+/*BOARD_css*/
 </style>
 </head>
 <body>
@@ -795,7 +796,7 @@ function viewDashboard() {
       <div class="stat"><div class="stat-val">${s.references} / ${total}</div><div class="stat-lbl">Episode references</div></div>
       <div class="stat"><div class="stat-val">${s.preliminary}</div><div class="stat-lbl">Preliminary ideas</div></div>
       <div class="stat"><div class="stat-val">${DATA.sessions.length}</div><div class="stat-lbl">Sessions</div></div>
-      <div class="stat"><div class="stat-val">${DATA.gags.length}</div><div class="stat-lbl">Running gags</div></div>
+      <div class="stat"><div class="stat-val">${boardItems().filter(b=>b.key.startsWith('gag:')&&!b.archived&&b.status!=='Declined').length}</div><div class="stat-lbl">Running gags</div></div>
       <div class="stat"><div class="stat-val">${openDecisions.length}</div><div class="stat-lbl">Open decisions</div></div>
     </section>
 
@@ -973,6 +974,7 @@ function sceneWorkspace(ep, requested) {
         </div>
         <div class="pitch">
           <div class="kicker">Alternate universe · Riff on this scene</div>
+          ${sceneBoard(scene)}
           ${scene.riffs.map(riffCard).join('')}
           <h3 class="small">New riff</h3>
           ${pagesPilot ? joinLink() : `<form data-scene="${esc(scene.id)}">
@@ -1279,36 +1281,13 @@ function viewCasting() {
 
 function viewGagsAndLore() {
   const subs = [
-    ['gags', `Running Gags (${DATA.gags.length})`],
+    ['gags', `Running Gags (${boardItems().filter(b=>b.key.startsWith("gag:")&&!b.archived&&b.status!=="Declined").length})`],
     ['bible', 'AU Show Bible'],
     ['world', 'World Rules & Lore'],
     ['genesis', 'Original Casting Notes'],
   ];
 
-  let bodyHtml = '';
-  if (state.loreSub === 'gags') {
-    bodyHtml = `<div class="grid-cards">${DATA.gags.map(g => `
-      <article class="card">
-        <div class="card-head">
-          <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap">
-            <code>${esc(g.id)}</code>
-            <h3>${esc(g.title)}</h3>${noteButton('gag:'+g.id,g.title,g.core_bit)}
-          </div>
-          <span class="${badgeClass(g.status)}">${esc(g.status)}</span>
-        </div>
-        <div class="small"><strong>Characters:</strong> ${esc(g.characters)}</div>
-        <p style="font-size:0.86rem;margin:.15rem 0">${inlineMd(g.core_bit)}</p>
-        ${episodeChips(g.episode_codes)}
-        ${g.gaps ? `<div class="small" style="margin-top:auto;padding-top:0.3rem;border-top:1px solid var(--border)"><strong>Gaps:</strong> ${inlineMd(g.gaps)}</div>` : ''}
-      </article>
-    `).join('')}</div>`;
-  } else if (state.loreSub === 'bible') {
-    bodyHtml = `<section class="card" data-lore>${renderMd(DATA.lore.bible)}</section>`;
-  } else if (state.loreSub === 'world') {
-    bodyHtml = `<section class="card" data-lore>${renderMd(DATA.lore.world)}</section>`;
-  } else {
-    bodyHtml = `<section class="card" data-lore>${renderMd(DATA.lore.genesis)}</section>`;
-  }
+  const bodyHtml=state.loreSub==='genesis'?`<section class="card" data-lore>${renderMd(DATA.lore.genesis)}</section>`:boardList(state.loreSub);
 
   app.innerHTML = `
     <div class="page-head">
@@ -1325,14 +1304,13 @@ function viewGagsAndLore() {
   `;
 
   document.querySelectorAll('[data-sub]').forEach(btn => {
-    btn.onclick = () => { state.loreSub = btn.dataset.sub; viewGagsAndLore(); annotateSections(); };
+    btn.onclick = () => { boardFilter.q='';boardFilter.show='active';location.hash='#gags/'+btn.dataset.sub; };
   });
-}
-
-function sessionLinks(sess) {
-  const links = pilot.scenes.flatMap(scene=>scene.riffs.filter(r=>r.source===sess.rel_path)
-    .map(r=>`<a href="#episode/${pilot.id}/${scene.id}">${esc(scene.title)} · ${esc(r.title)}</a>`));
-  return `<p class="small">Derived riffs · ${links.join(' · ') || 'No recorded links yet'}</p>`;
+  if(document.getElementById('board-list')){
+    document.getElementById('board-search').oninput=e=>{boardFilter.q=e.target.value;paintBoard();};
+    document.getElementById('board-filter').onchange=e=>{boardFilter.show=e.target.value;paintBoard();};
+    paintBoard();
+  }
 }
 
 function viewSessions() {
@@ -1383,9 +1361,9 @@ function viewSessions() {
               <span class="${badgeClass(sess.status)}">${esc(sess.status)}</span>
             </div>
           </div>
-          <details>
+          ${sessionOutcomes(sess)}
+          <details class="raw-session">
             <summary>Session notes</summary>
-            ${sessionLinks(sess)}
             <div style="margin-top:0.4rem">${renderMd(sess.body)}</div>
           </details>
         </article>
@@ -1483,7 +1461,7 @@ function viewDecisions() {
           <div class="card-head">
             <div style="display:flex;align-items:baseline;gap:0.45rem;flex-wrap:wrap">
               <code>${esc(d.id)}</code>
-              <strong>${esc(d.title)}</strong> ${noteButton('decision:'+d.id,d.title)}
+              <strong>${esc(d.title)}</strong> ${noteButton('decision:'+d.id,d.title)} ${sourceControls('decision:'+d.id)}
               <span class="small">${esc(d.category)} · ${esc(d.proposed_by || 'Room')}</span>
             </div>
             <div class="hero-actions">
@@ -1601,10 +1579,10 @@ function viewScripts() {
 
     <div class="compact-list">
       ${DATA.scripts.map((sc, i) => `
-        <article class="item-row">
+        <article class="item-row" id="script-${slug(sc.rel_path)}">
           <div class="card-head">
             <div style="display:flex;align-items:baseline;gap:0.5rem;flex-wrap:wrap">
-              <strong>${esc(sc.title)}</strong> ${noteButton('script:'+escapeId(sc.rel_path),sc.title)}
+              ${sourceControls('script:'+slug(sc.rel_path))}<strong>${esc(sc.title)}</strong> ${noteButton('script:'+escapeId(sc.rel_path),sc.title)}
               <code>${esc(sc.rel_path)}</code>
             </div>
             ${sc.review_id ? `<a class="btn btn-sm" href="${hosted ? publicBuild : ''}review.html#${esc(sc.review_id)}">Side-by-Side Review</a>` : ''}
@@ -1630,7 +1608,11 @@ function route() {
     a.classList.toggle('active', a.dataset.tab === activeTab);
   });
 
-  if (section === 'episode' && param) viewEpisodeDetail(param, scene);
+  if (section === 'episode' && param) {
+    if(hash.split('/')[3])room.focus=hash.split('/')[3];
+    else if(!pilot.scenes.find(s=>s.id===scene)?.riffs.some(r=>r.id===room.focus))room.focus='';
+    viewEpisodeDetail(param, scene);
+  }
   else if (activeTab === 'episodes') viewEpisodes();
   else if (activeTab === 'casting') {if(param){state.castStatus=state.castSearch='';} viewCasting();}
   else if (activeTab === 'gags') { if(['bible','world','genesis','gags'].includes(param))state.loreSub=param; viewGagsAndLore(); }
@@ -1647,9 +1629,18 @@ function route() {
     const cast=document.getElementById('cast-'+param);
     if(cast){cast.querySelector('details').open=true;cast.scrollIntoView({block:'center'});}
   }
+  if(section==='gags'&&scene) document.getElementById('entry-'+scene)?.scrollIntoView({block:'center'});
+  if(section==='scripts'&&param&&param!=='pilot'){
+    const row=document.getElementById('script-'+param);
+    if(row){row.querySelector('details').open=true;row.scrollIntoView();}
+  }
   if (param && ['decisions','sessions'].includes(section)) {
     const row=document.getElementById(section+'-'+param);
-    if (row) { row.querySelector('details').open=true; row.scrollIntoView(); }
+    if (row) {
+      if(section==='sessions'&&scene)row.querySelector('.raw-session').open=true;
+      row.querySelector(section==='sessions'&&!scene?'.raw-session':'details').open=true;
+      (row.querySelector('.source-passage')||row).scrollIntoView({block:'center'});
+    }
   }
   if (room.focus && document.body.classList.contains('reading')) {
     document.getElementById(room.focus)?.scrollIntoView({block:'nearest'});
@@ -1657,6 +1648,7 @@ function route() {
 }
 
 /*COMMUNITY_js*/
+/*BOARD_js*/
 bootRoom();
 </script>
 </body>

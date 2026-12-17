@@ -31,11 +31,11 @@ The build on GitHub does not have the ignored SQLite database, image archives or
 
 **Release check** two guests using the same name have independent inboxes. A second change stays unread after the first is acknowledged. Refresh, an offline retry and an importer replay preserve one record per action.
 
-## 3. Gags, lore and session provenance
+## 3. Gags, lore and session provenance · Pilot delivered
 
-- [ ] Replace large cards with searchable rows. Expand a row to see its premise, characters, gaps, alternatives, source, discussion and placements. Add a direct Manage link on every gag and lore entry.
-- [ ] Let guests propose edits or placement, and let reviewers amend, accept, decline, archive, restore or move a record. Keep prior versions. Support episode, act, exact scene and before/after placement. Show links back from the scene.
-- [ ] Record the originating session and passage when deriving a riff, casting choice, gag, decision or script beat. Show a list of outcomes and current status under the collapsed session. Mark missing provenance explicitly and allow a reviewer to attach it later.
+- [x] Replace large cards with searchable rows. Expand a row to see its premise, characters, gaps, alternatives, source, discussion and placements. Add a direct Manage link on every gag and lore entry.
+- [x] Let guests propose edits or placement, and let reviewers amend, accept, decline, archive, restore or move a record. Keep prior versions. Support episode, act, exact scene and before/after placement. Show links back from the scene.
+- [x] Record the originating session and passage when deriving a riff, casting choice, gag, decision or script beat. Show a list of outcomes and current status under the collapsed session. Mark missing provenance explicitly and allow a reviewer to attach it later.
 
 **Pass when** a reviewer can move a breakfast gag to an adjacent scene, reverse it and trace both actions to a session. Archived items disappear from active lists while their history stays available.
 
