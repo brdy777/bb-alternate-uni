@@ -68,13 +68,20 @@ export default {
     }
     if(url.pathname!=='/api/pilot'||req.method!=='POST') return json({error:'Unknown route'},404);
     if(req.headers.get('Origin')!==url.origin || req.headers.get('Content-Type')!=='application/json') return json({error:'Reload the room.'},403);
-    const uid=req.headers.get('oai-authenticated-user-id');
-    if(!uid) return json({error:'Sign in to write and review.'},401);
-    const actor=await hash('pilot:'+uid);
-    const name='Writer '+actor.slice(0,12);
+    const code=req.headers.get('X-Pilot-Review') || '';
+    const editor=!!(code && env.PILOT_REVIEW_HASH && await hash(code)===env.PILOT_REVIEW_HASH);
+    if(code && !editor) return json({error:'Incorrect room code. Guest writing is still available.'},403);
     const text=await req.text();
     if(text.length>20000) return json({error:'Shorten your entry.'},400);
     const input=JSON.parse(text);
+    if(!editor && !['read','submit'].includes(input.action))
+      return json({error:'Unlock review with the private room code.'},403);
+    const name=typeof input.writer==='string' ? input.writer.trim() : '';
+    if(input.action!=='read' && (!name || name.length>60 || !name.isWellFormed()
+       || /[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]/.test(name)))
+      return json({error:'Enter a display name of 1 to 60 characters on one line.'},400);
+    if(code && text.includes(code)) return json({error:'Remove the private code from your public writing.'},400);
+    const actor=await hash('pilot:'+env.PILOT_REVIEW_HASH+':'+(req.headers.get('CF-Connecting-IP') || 'guest'));
     const [rows,scenes]=await Promise.all([source('contributions/pilot.json'),source('original/scenes/bb-s01e01.json')]);
     const committed=rows.reduce((max,r)=>(r.history||[]).reduce((n,h)=>Math.max(n,h.live||0),max),0);
     const {results}=await env.DB.prepare('SELECT body FROM events WHERE seq>? ORDER BY seq').bind(committed).all();
@@ -84,16 +91,21 @@ export default {
       check(e.seq===++seq,'Gap in history');
       apply(rows,scenes,e);
     }
-    const state={rows,name,editor:true,pending:seq-committed,revision:await hash(JSON.stringify(rows))};
+    const state={rows,name,editor,pending:seq-committed,revision:await hash(JSON.stringify(rows))};
     if(input.action==='read') return json(state);
     if(input.revision!==state.revision) return json({error:'New writing arrived. Refresh before saving.'},409);
     const data={};
     for(const key of ['action','scene','kind','title','idea','later','id','beat','note']) {
       if(input[key]!==undefined && typeof input[key]==='string') data[key]=input[key];
     }
+    if(data.action==='submit') {
+      for(const key of ['note','beat','id']) delete data[key];
+    }
     const event={seq:++seq,by:name,at:new Date().toISOString(),data};
     try { state.changed=apply(rows,scenes,event); }
     catch(e) { return json({error:e.message},400); }
+    // A preflight checks permissions and validation without recording an event.
+    if(input.preview===true) return json({valid:true,editor});
     const now=Date.now();
     const insert=await env.DB.prepare('INSERT OR IGNORE INTO events SELECT ?,?,?,? WHERE (SELECT COUNT(*) FROM events WHERE actor=? AND stamp>?)<30')
       .bind(seq,JSON.stringify(event),actor,now,actor,now-60000).run();

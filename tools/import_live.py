@@ -32,7 +32,9 @@ def replay(room, events):
         if type(number) is not int or number != after + 1:
             raise ValueError("Unexpected live sequence")
         data, by, at = event["data"], event["by"], event["at"]
-        if not re.fullmatch(r"Writer [0-9a-f]{12}", by) or not datetime.fromisoformat(at).tzinfo:
+        if (not isinstance(by, str) or not 1 <= len(by) <= 60 or by != by.strip()
+                or re.search(r"[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]", by)
+                or not datetime.fromisoformat(at).tzinfo):
             raise ValueError("Invalid live credit or time")
         if data["action"] not in STEPS | {"comment", "submit", "revise", "incorporate"}:
             raise ValueError("Invalid live action")

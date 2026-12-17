@@ -987,14 +987,15 @@ function sceneWorkspace(ep, requested) {
           <div class="kicker">Alternate universe · Riff on this scene</div>
           ${scene.riffs.map(riffCard).join('')}
           <h3 class="small">New riff</h3>
-          ${pagesPilot || (hosted && !room.revision) ? joinLink() : `<form data-scene="${esc(scene.id)}">
+          ${pagesPilot ? joinLink() : `<form data-scene="${esc(scene.id)}">
+              ${hosted ? displayName('pitch-writer') : ''}
               <label>Type (required) <select name="kind" required><option value="">Choose a type</option>
                 <option>Premise</option><option>Dialogue</option><option>Gag</option><option>Rewrite</option><option>Continuity</option>
               </select></label>
               <label>Short title (required) <input type="text" name="topic" maxlength="100" required></label>
               <label>Your idea (required) <textarea placeholder="What would you change here?" name="idea" required maxlength="4000"></textarea></label>
               <label>Later consequences (optional) <input type="text" name="later" maxlength="240"></label>
-              <p class="small">${ROOM_MODE === 'local' ? 'Unsent drafts stay on this browser. Clear the fields to remove a draft.' : 'Download to keep a copy before reloading.'} ${room.sync || hosted ? 'Submitted riffs and credits save to the room.' : liveRoom ? 'Submitted ideas and credit go into the room files.' : 'Download a structured draft until the live room is connected.'}</p>
+              <p class="small">${ROOM_MODE === 'local' ? 'Unsent drafts stay on this browser. Clear the fields to remove a draft.' : 'Download to keep a copy before reloading.'} ${room.sync || hosted ? 'Riffs and display names are public. No account needed.' : liveRoom ? 'Submitted ideas and credit go into the room files.' : 'Download a structured draft until the live room is connected.'}</p>
               <div><button type="submit" class="btn btn-primary">${liveRoom ? 'Submit riff' : 'Download draft'}</button>
               ${liveRoom ? '<button type="button" class="btn" data-save>Download draft</button>' : ''}</div>
               <p role="status" class="small"></p>
@@ -1090,7 +1091,7 @@ function viewEpisodeDetail(id, requested) {
       <div class="byline">
         <span class="small">Writing · ${esc(stageLabel(ep.status))}</span>
         <button class="btn btn-sm" id="report-toggle" aria-controls="report" aria-expanded="false">Episode notes</button>
-        <button class="btn btn-sm" id="ep-quick-riff">${pagesPilot || hosted && !room.revision ? "Join live room" : liveRoom ? "Write a riff" : "Episode riff"}</button>
+        <button class="btn btn-sm" id="ep-quick-riff">${pagesPilot ? "Join live room" : liveRoom ? "Write a riff" : "Episode riff"}</button>
       </div>
     </div>
     ${roomBar()}
@@ -1186,7 +1187,7 @@ function viewEpisodeDetail(id, requested) {
       if (report.open) report.scrollIntoView();
     };
   }
-  document.getElementById('ep-quick-riff').onclick = guide && (pagesPilot || hosted && !room.revision) ? () => app.querySelector('.room-bar a').click() : guide && liveRoom ? focusPitch : () => openQuickModal({
+  document.getElementById('ep-quick-riff').onclick = guide && (pagesPilot) ? () => app.querySelector('.room-bar a').click() : guide && liveRoom ? focusPitch : () => openQuickModal({
     topic: `${ep.code} ${ep.title} riffs`,
     episodes: ep.code,
     body: `- **${ep.code} idea:** `,

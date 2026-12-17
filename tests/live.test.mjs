@@ -1,9 +1,41 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import worker, {apply} from '../tools/live/worker.mjs';
-test('only authenticated requests can write',async()=>{
-  const req=new Request('https://room.test/api/pilot',{method:'POST',headers:{Origin:'https://room.test','Content-Type':'application/json'},body:'{}'});
-  assert.equal((await worker.fetch(req,{})).status,401);
+import {createHash} from 'node:crypto';
+test('guest writing and private review share one queue without exposing credentials', async t=>{
+  const events=[];
+  const code='sample-test-value';
+  const env={PILOT_REVIEW_HASH:createHash('sha256').update(code).digest('hex'),
+    DB:{prepare:()=>({bind:(...args)=>({
+      all:()=>({results:events.map(body=>({body}))}),
+      run:()=>{ events.push(args[1]); return {meta:{changes:1}}; }
+    })})}};
+  t.mock.method(globalThis,'fetch',async url=>Response.json(url.includes('scenes/')?[{id:'pilot-breakfast'}]:[]));
+  let revision;
+  async function send(action,extra={},key='',expected=200){
+    const req=new Request('https://room.test/api/pilot',{method:'POST',
+      headers:{Origin:'https://room.test','Content-Type':'application/json','X-Pilot-Review':key},
+      body:JSON.stringify({revision,writer:'Sam',action,...extra})});
+    const response=await worker.fetch(req,env);
+    const result=await response.json();
+    assert.equal(response.status,expected,result.error);
+    if(result.revision) revision=result.revision;
+    return result;
+  }
+  assert.equal((await send('read')).editor,false);
+  await send('read',{},'wrong',403);
+  const pitch={title:'Toast',kind:'Gag',scene:'pilot-breakfast',idea:'Beat'};
+  await send('submit',{...pitch,writer:' '},'',400);
+  const {changed:id}=await send('submit',{...pitch,editor:true});
+  for(const action of ['comment','accepted','incorporate','revise','declined'])
+    await send(action,{id,editor:true,writer:'Sam'},'',403);
+  assert.equal((await send('read',{},code)).editor,true);
+  await send('accepted',{id,writer:'Jo'},code);
+  const result=await send('incorporate',{id,writer:'Jo',beat:'Final'},code);
+  assert.equal(result.rows[0].author,'Sam');
+  assert.equal(result.rows[0].editor,'Jo');
+  assert.equal(events.length,3);
+  assert.ok(!events.join('').includes(code));
 });
 test('Pilot decisions are ordered and incorporation is final',()=>{
   const rows=[], scenes=[{id:'pilot-breakfast'}];

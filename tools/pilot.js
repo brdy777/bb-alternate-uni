@@ -13,8 +13,18 @@ if (hosted) {
 }
 function joinLink() {
   const scene = location.hash.split('/')[2] || pilot.scenes[0].id;
-  const target = '/?scene='+encodeURIComponent(scene);
-  return `<a class="btn btn-primary" href="${hosted ? '/signin-with-chatgpt?return_to='+encodeURIComponent(target) : hostedURL+'#episode/'+pilot.id+'/'+encodeURIComponent(scene)}">${hosted ? 'Sign in with ChatGPT' : 'Open live Writers’ Room'}</a>`;
+  return `<a class="btn btn-primary" href="${hostedURL+'#episode/'+pilot.id+'/'+encodeURIComponent(scene)}">Open live Writers’ Room</a>`;
+}
+let reviewCode = '';
+function displayName(id) {
+  return `<label>Display name <input type="text" id="${id}" data-credit maxlength="60" required placeholder="Public credit" value="${esc(room.writer || '')}"></label>`;
+}
+function hostedControls() {
+  return `${displayName('room-writer')}
+    ${room.editor ? '<strong>Reviewer</strong><button class="btn btn-sm" data-lock>Lock review</button>'
+      : '<details><summary>Reviewer access</summary><input type="password" autocomplete="off" id="room-key" aria-label="Private room code" placeholder="Private room code"> <button type="button" class="btn btn-sm" data-unlock>Unlock review</button></details>'}
+    <button class="btn btn-sm" data-refresh>Refresh</button>
+    <span class="small">${!room.revision ? 'Connecting to the room…' : room.pending ? 'Saved in the room · '+room.pending+' awaiting GitHub' : 'Loaded from GitHub'} · Names and writing are public.</span>`;
 }
 const reviewDrafts = new Map();
 if (liveRoom && !hosted) {
@@ -131,15 +141,11 @@ function roomBar() {
   const pending = list.filter(({r}) => ['proposed','discussing','accepted','changes-requested'].includes(r.status));
   const draft = list.filter(({r}) => r.status === 'incorporated');
   const shared = ROOM_MODE === 'shared';
-  const key = liveRoom && sessionStorage.getItem('pilotKey');
+  const key = liveRoom && !hosted && sessionStorage.getItem('pilotKey');
   return `<section class="room-bar">
     <div class="byline">
     ${pagesPilot ? joinLink()+'<span class="small">Submit, review and incorporate riffs online.</span>' :
-      hosted ? room.revision ? `<b>${esc(room.name)}</b>
-        <button class="btn btn-sm" data-refresh>Refresh</button>
-        <a href="/signout-with-chatgpt?return_to=/">Sign out</a>
-        <span class="small">${room.pending ? 'Saved in the room · '+room.pending+' changes awaiting GitHub' : 'Loaded from GitHub'} · All writing and credits are public.</span>`
-        : joinLink()+'<span class="small">Everyone signed in can write, review and incorporate. Your public credit is a writer alias.</span><button class="btn btn-sm" data-refresh>Refresh</button>'
+      hosted ? hostedControls()
       : liveRoom ? `
       ${shared ? room.revision ? `<b>${esc(room.name)}</b><button class="btn btn-sm" data-signout>Sign out</button>`
         : '<input aria-label="Access code" type="password" placeholder="Room access code" id="room-key">'
@@ -171,7 +177,7 @@ function queueItem({r,s}) {
 
 function riffCard(r) {
   const current = r.revisionText || r.idea;
-  const revise = r.status === 'changes-requested' && r.author === room.name;
+  const revise = (!hosted || room.editor) && r.status === 'changes-requested' && r.author === room.name;
   const edit = room.editor && r.status !== 'incorporated';
   const accepted = r.status === 'accepted';
   const actions = [['accepted','Accept'],['changes-requested','Request changes'],['saved','Save for later'],
@@ -183,11 +189,11 @@ function riffCard(r) {
       ${sourceHref ? `· <a href="${esc(sourceHref)}">Source</a>` : r.source !== 'contributions/pilot.json' ? `· ${esc(r.source)}` : ''}</div>
     <p>${esc(r.beat || current)}</p>
     ${r.later ? `<p class="small">Later · ${esc(r.later)}</p>` : ''}
-    <details ${room.focus === r.id ? 'open' : ''}><summary>${liveRoom ? 'Review & discussion' : 'History'}</summary>
+    <details ${room.focus === r.id ? 'open' : ''}><summary>${liveRoom && (!hosted || room.editor) ? 'Review & discussion' : 'History'}</summary>
       ${r.beat || r.revisionText ? `<p>Original · ${esc(r.idea)}</p>` : ''}
       ${(r.history||[]).map(h=>`<p class="small"><b>${esc(h.by)}</b> · ${esc(h.action)} · ${esc(h.at.slice(0,10))}
         ${esc([h.note,h.idea].filter(Boolean).join('\n'))}</p>`).join('')}
-      ${liveRoom && room.revision ? `<div class="review-tools" data-review="${esc(r.id)}">
+      ${liveRoom && room.revision && (!hosted || room.editor) ? `<div class="review-tools" data-review="${esc(r.id)}">
         <label>Comment or decision note<textarea name="note" maxlength="1200" placeholder="Required for comments and change requests"></textarea></label>
         <button class="btn btn-sm" data-action="comment">Comment</button>
         ${edit ? actions.filter(([a])=>a!==r.status).map(([a,t])=>`<button class="btn btn-sm ${a==='accepted'?'btn-primary':''}" data-action="${a}">${t}</button>`).join('') : ''}
@@ -210,6 +216,12 @@ async function roomRequest(data) {
     toast('Wait for the room to finish, then try again.');
     return;
   }
+  if (hosted && data.action!=='read' && !room.writer?.trim()) {
+    const field = app.querySelector('#room-writer');
+    field.focus();
+    field.reportValidity();
+    return;
+  }
   room.busy = true;
   room.progress = data.action === 'read' ? 'Loading the room…' : 'Saving…';
   if (data.action !== 'read') room.receipt = '';
@@ -218,14 +230,17 @@ async function roomRequest(data) {
   const key = hosted || room.writerView && !room.sync ? '' : sessionStorage.getItem('pilotKey');
   try {
     const response = await fetch('/api/pilot',{method:'POST',
-      headers:{'Content-Type':'application/json',Authorization:key?'Bearer '+key:''},
+      headers:{'Content-Type':'application/json',...(hosted ? (reviewCode ? {'X-Pilot-Review':reviewCode} : {}) : {Authorization:key?'Bearer '+key:''})},
       body:JSON.stringify({...data,writer:room.writer,writerView:room.writerView,revision:room.revision})});
     if (response.status === 401) {
       room.revision = '';
       room.editor = false;
     }
     const result = await response.json();
-    if (hosted && response.status===401 && data.action==='read') return;
+    if (hosted && response.status===403) {
+      reviewCode = '';
+      room.editor = false;
+    }
     if (!response.ok) throw new Error(result.error || 'Could not save.');
     if (data.action !== 'read') room.receipt = verifySave(data, result);
     for (const s of pilot.scenes) s.riffs = result.rows.filter(r=>r.scene===s.id);
@@ -251,14 +266,24 @@ function bindRoom() {
   lockRoomControls();
   const bar = app.querySelector('.room-bar');
   const writer = bar.querySelector('#room-writer');
-  if (writer) writer.onchange = () => {
+  const code = bar.querySelector('#room-key');
+  if (hosted && code) code.onkeydown = e => {
+    if (e.key==='Enter') bar.querySelector('[data-unlock]').click();
+  };
+  if (hosted) for (const input of app.querySelectorAll('[data-credit]')) {
+    input.oninput = () => {
+      room.writer = input.value;
+      for (const other of app.querySelectorAll('[data-credit]')) if (other!==input) other.value = room.writer;
+    };
+  }
+  if (writer && !hosted) writer.onchange = () => {
     room.name = room.writer.trim();
     if (pilot.scenes.some(s=>s.riffs.some(r=>r.status==='changes-requested'))) {
       // Keep the original form mounted until the user refreshes or changes scene.
       toast('Refresh to load revisions under this credit.');
     }
   };
-  if (writer) writer.oninput = () => {
+  if (writer && !hosted) writer.oninput = () => {
     room.writer = writer.value;
     sessionStorage.setItem('pilotWriter',room.writer);
   };
@@ -266,7 +291,18 @@ function bindRoom() {
     const button = e.target.closest('button');
     if (!button || room.busy) return;
     const d = button.dataset;
-    if ('sync' in d) {
+    if (hosted && 'lock' in d) {
+      reviewCode = '';
+      room.editor = false;
+      room.error = '';
+      reviewDrafts.clear();
+      repaintRoom();
+    } else if (hosted && 'unlock' in d) {
+      if (!code.value.trim()) return toast('Enter the private room code.');
+      reviewCode = code.value.trim();
+      code.value = '';
+      roomRequest({action:'read'});
+    } else if ('sync' in d) {
       checkSync('sync');
     } else if ('activity' in d) {
       room.activity = !room.activity;
@@ -288,7 +324,7 @@ function bindRoom() {
     } else {
       if ('switch' in d) room.writerView = !room.writerView;
       const input = bar.querySelector('#room-key');
-      if (input) sessionStorage.setItem('pilotKey',input.value.trim());
+      if (!hosted && input) sessionStorage.setItem('pilotKey',input.value.trim());
       roomRequest({action:'read'});
     }
   };

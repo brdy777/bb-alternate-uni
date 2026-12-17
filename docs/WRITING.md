@@ -61,6 +61,14 @@ python tools/review.py
 
 Open `build/index.html` to review the local site. GitHub Pages builds from main without the local archives.
 
+## Hosted Pilot
+
+[Write in the room](https://bb-alternate-uni-room.mikale-3406.chatgpt.site/#episode/bb-s01e01/pilot-breakfast). The Worker serves the Pages build with hosted controls. Public submissions and review actions are recorded in D1. Display names are self-reported credits. Only a reviewer can comment, revise, decide or incorporate. The browser keeps the code in memory until lock or reload.
+
+The Worker source and schema are mirrored under `tools/live`. On rotation, generate a high-entropy random code, store its lowercase SHA-256 hex digest in the hosted secret `PILOT_REVIEW_HASH`, and redeploy. Give the original code only to reviewers. Never put it in Git or public writing.
+
+The **Import live Pilot writing** workflow replays the ordered public feed on main and dispatches the Pages build after changes. Scheduled runs can be delayed. A manual workflow run can catch up. Preserve the live sequence numbers in history.
+
 ## Pilot service
 
 The Windows launcher runs `python tools/review.py` and `python tools/pilot_room.py --sync` from the repo.

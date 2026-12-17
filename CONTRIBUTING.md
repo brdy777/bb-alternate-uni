@@ -2,23 +2,16 @@
 
 Welcome to the *Breaking Bad* Alternate Universe Writers' Room! Everything here is plain text backed by Git — **you never need a terminal or complicated Git commands to contribute.**
 
-## Try the Pilot
+## Write in the Pilot
 
-**Pilot submissions are public.** The launcher sends submitted riffs, writer credits, comments,
-revisions and decisions to GitHub automatically. Download an unfinished idea to keep it private.
+[Open the live room at breakfast](https://bb-alternate-uni-room.mikale-3406.chatgpt.site/#episode/bb-s01e01/pilot-breakfast). Anyone can read and submit from a browser without an account or installation.
 
-On Windows, double-click **Open Writers Room.cmd** in the repository. It uses the Python and browser already on the machine. Keep the window open while writing. Press Ctrl+C in it to stop.
+1. Choose a scene and enter a display name, type, short title and idea. Select **Submit riff**. Your credit and writing will be public, including on GitHub. Download a draft to keep an unfinished idea private.
+2. Reviewers enter their display name, open **Reviewer access**, enter the private room code and select **Unlock review**. A display name alone cannot unlock decisions.
+3. Open **Review queue**, choose a pitch and expand **Review & discussion**. Comment, request changes or select **Accept**. After acceptance, edit the final wording and choose **Incorporate into Pilot**.
+4. Read the result in **Episode draft**. Select **Lock review** when finished. Reloading also locks review.
 
-1. Choose a Pilot scene. Check the **Credit** name and fill in the type, short title and idea. Select **Submit riff**.
-2. Open **Review queue** and choose a pitch to comment. Editors can request changes, accept, save for later, preserve an alternate or decline. A writer can revise and resubmit a returned pitch under the same name.
-3. After acceptance, edit the wording and choose **Incorporate into Pilot**. Read the result in **Episode draft**. The original pitch stays in the review history.
-4. Use **Refresh** to pick up another writer’s changes. Download unfinished pitches before closing the tab.
-
-Local credits are self-reported. The launcher opens the editor view. Use **Writer view** to try the contributor experience.
-Open the sync indicator to see recent activity. Use **Sync now** to retry and **Refresh** to load incoming riffs. See [how saving and hosting work](docs/WRITING.md#pilot-service).
-
-The standalone HTML and GitHub Pages use **Review on GitHub**. Sign in there and select **Create** to post publicly.
-GitHub Pages shows the new writing after its site build completes. Direct review runs in the local room.
+Use **Refresh** for other writers’ changes. The room saves immediately. GitHub imports queued changes on a schedule, and the public Pages copy updates after its build. The [optional Windows launcher](docs/WRITING.md#pilot-service) still works for local editing.
 
 ## Pick the easiest way for you
 

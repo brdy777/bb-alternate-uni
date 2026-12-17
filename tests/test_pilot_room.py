@@ -42,7 +42,7 @@ class PilotTests(unittest.TestCase):
         key = f"riff-live-{first}"
         actions = [dict(action="submit", **self.pitch), dict(action="accepted", id=key),
                    dict(action="incorporate", id=key, beat="Live final")]
-        events = [dict(data=data, by="Writer abcdef012345", at="2026-12-16T01:00:00+00:00",
+        events = [dict(data=data, by="Guest Writer" if i == first else "Review Team", at="2026-12-16T01:00:00+00:00",
                        seq=i) for i, data in enumerate(actions, first)]
         self.assertEqual(replay(self.room, events), first + 2)
         with self.assertRaises(ValueError):

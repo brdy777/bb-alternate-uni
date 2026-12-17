@@ -2,11 +2,11 @@
 
 A collaborative, **Git-backed writers' room user space** for building the *Breaking Bad* Alternate Universe parody — starting from a complete 62-episode *Breaking Bad* backbone template, riffing wild recasts, running gags, and AU lore, filling every gap, and locking final Fountain scripts.
 
-**No custom servers. No databases. No complicated Git workflows.** Everything lives as plain Markdown and Fountain files you can edit straight in your browser.
+**Write as a guest.** Submit Pilot riffs with a display name. Reviewers use a private room code to accept and incorporate writing. No account or installation is required.
 
 ---
 
-[Open the Pilot workspace](https://brdy777.github.io/bb-alternate-uni/#episode/bb-s01e01) · [How to contribute](CONTRIBUTING.md) · [Sync and review](docs/WRITING.md)
+[Open the Pilot workspace](https://bb-alternate-uni-room.mikale-3406.chatgpt.site/#episode/bb-s01e01/pilot-breakfast) · [How to contribute](CONTRIBUTING.md) · [Sync and review](docs/WRITING.md)
 
 ## Jump Right In (Quick Actions)
 
