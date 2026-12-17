@@ -65,7 +65,7 @@
     "idea": "TEST",
     "later": "TEST",
     "author": "Writer 0c7711b1893e",
-    "status": "discussing",
+    "status": "declined",
     "source": "contributions/pilot.json",
     "created": "2026-12-17T03:44:08.952Z",
     "history": [
@@ -82,6 +82,12 @@
         "action": "discussing",
         "note": "",
         "live": 2
+      },
+      {
+        "by": "brdy777",
+        "at": "2026-12-17T06:51:23+00:00",
+        "action": "declined",
+        "note": ""
       }
     ]
   },
