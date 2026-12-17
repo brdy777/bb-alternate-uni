@@ -955,12 +955,14 @@ function sceneWorkspace(ep, requested) {
           <p>${esc(scene.summary)}</p>
           <div class="kicker">Keep in mind</div>
           <p>${esc(scene.thread)}</p>
-          <div class="sources small">Breaking Bad Wiki contributors<br>
+          <div class="sources small">
+            <a class="btn btn-sm" href="#scripts/pilot/${scene.id}">Scene recap &amp; script</a>
+            ${DATA.local_transcript && (location.protocol==='file:' || ROOM_MODE==='local') ? `<a class="btn btn-sm" href="../wiki/local/pilot-transcript.html#L${scene.line}" target="_blank" rel="noopener">Archived dialogue</a>` : ''}
+            <details><summary>Wiki sources · line ${scene.line}</summary>
+            Breaking Bad Wiki contributors ·
             <a href="${wiki}${ep.wiki_revision}" target="_blank" rel="noopener">Episode recap ↗</a> ·
             <a href="${wiki}${ep.transcript_revision}" target="_blank" rel="noopener">Transcript ↗</a>
-            ${DATA.local_transcript && (location.protocol === 'file:' || ROOM_MODE === 'local')
-              ? `<br><a href="../wiki/local/pilot-transcript.html#L${scene.line}" target="_blank" rel="noopener">Read this scene offline ↗</a>`
-              : `<br>Archived wikitext · line ${scene.line}`}
+            </details>
           </div>
         </div>
         <div class="pitch">
@@ -1174,12 +1176,24 @@ function viewEpisodeDetail(id, requested) {
   });
 }
 
+const castPreviews=new Map();
+function castSlot(character,slot) {
+  const key=character+'|'+slot;
+  const local=slot==='Original cast' && (location.protocol==='file:' || ROOM_MODE==='local') && DATA.cast_images?.[character];
+  const photo=castPreviews.get(key) || (local && '../media/local/cast/'+encodeURIComponent(local));
+  return `<div class="small">
+    ${photo?`<img style="width:100%;max-height:12rem;object-fit:contain" alt="${esc(character+' '+slot)}" src="${photo}">`:''}
+    <label class="btn btn-sm">${esc(slot)} · ${photo?'Replace':'Preview'}<input type="file" accept="image/jpeg,image/png,image/webp" data-photo="${esc(key)}" hidden></label>
+    ${castPreviews.has(key)?`<button type="button" class="btn btn-sm" data-clear-photo="${esc(key)}">Clear</button>`:''}
+  </div>`;
+}
+
 function viewCasting() {
   app.innerHTML = `
     <div class="page-head">
       <div>
         <h1>Casting Board (${DATA.casting.length})</h1>
-        <p>Alternate actor picks across the room. Filter any character straight into their episodes.</p>
+        <p>All picks are provisional. Expand a character for original credits and visual references.</p>
       </div>
     </div>
     <div class="filters">
@@ -1198,11 +1212,12 @@ function viewCasting() {
     ${renderFooter()}
   `;
 
+  const performers = character => [...new Set(DATA.episodes.flatMap(e=>e.cast.filter(c=>c.character===character).map(c=>c.original)).filter(Boolean))];
   function paint() {
     const q = state.castSearch.trim().toLowerCase();
     const list = DATA.casting.filter(c => {
       if (state.castStatus && c.status.toLowerCase() !== state.castStatus.toLowerCase()) return false;
-      if (q && !`${c.character} ${c.picks} ${c.notes}`.toLowerCase().includes(q)) return false;
+      if (q && !`${c.character} ${performers(c.character).join(" ")} ${c.picks} ${c.notes}`.toLowerCase().includes(q)) return false;
       return true;
     });
     document.getElementById('cast-match-count').textContent = `${list.length} / ${DATA.casting.length}`;
@@ -1211,7 +1226,11 @@ function viewCasting() {
         <thead><tr><th style="width:13rem">Character</th><th style="width:16rem">AU Recast Picks</th><th>Notes</th><th style="width:7.5rem">Episodes</th></tr></thead>
         <tbody>${list.map(c => `
           <tr>
-            <td><strong>${esc(c.character)}</strong> <span class="${badgeClass(c.status)}">${esc(c.status)}</span></td>
+            <td><details><summary><strong>${esc(c.character)}</strong></summary>
+              <p class="small">Original · ${esc(performers(c.character).join(', ')||'Unlisted')}</p>
+              <div class="small">Image previews stay in this tab.</div>
+              ${['Original cast','Alternate picks','Concept art'].map(slot=>castSlot(c.character,slot)).join('')}
+            </details><span class="${badgeClass(c.status)}">${esc(c.status)}</span></td>
             <td>${inlineMd(c.picks)}</td>
             <td class="muted">${inlineMd(c.notes)}</td>
             <td>${c.episode_count ? `<button class="btn btn-sm" type="button" data-char="${esc(c.character)}">${c.episode_count} ep${c.episode_count===1?'':'s'}</button>` : '<span class="small">—</span>'}</td>
@@ -1220,6 +1239,23 @@ function viewCasting() {
       </table>
     ` : '<div class="item-row muted">No characters match.</div>';
 
+    const grid=document.getElementById('cast-grid');
+    function preview(input,key,file) {
+      if (file && !['image/jpeg','image/png','image/webp'].includes(file.type)) return toast('Choose a JPEG, PNG or WebP file.');
+      if (castPreviews.has(key)) URL.revokeObjectURL(castPreviews.get(key));
+      if (file) castPreviews.set(key,URL.createObjectURL(file));
+      else castPreviews.delete(key);
+      const panel=input.closest('details');
+      const [character,slot]=key.split('|');
+      input.closest('div').outerHTML=castSlot(character,slot);
+      panel.open=true;
+    }
+    grid.onchange=e=>{
+      if (e.target.dataset.photo && e.target.files[0]) preview(e.target,e.target.dataset.photo,e.target.files[0]);
+    };
+    grid.onclick=e=>{
+      if(e.target.dataset.clearPhoto) preview(e.target,e.target.dataset.clearPhoto);
+    };
     document.querySelectorAll('#cast-grid button[data-char]').forEach(btn => {
       btn.onclick = () => {
         state.epChar = btn.dataset.char;
@@ -1495,6 +1531,54 @@ function viewDecisions() {
   document.getElementById('d-dl').onclick = () => { const { fname, md } = buildDec(); downloadText(fname, md); toast(`Downloaded ${fname}`); };
 }
 
+let transcriptLines = [];
+function loadTranscript(html) {
+  // Parse only the generated paragraph format. Never mount or fetch embedded HTML.
+  if (!html.includes('Special:PermanentLink/'+pilot.transcript_revision+'"')) throw Error('Choose the matching Pilot transcript revision.');
+  const lines=Array.from(html.matchAll(/<p id="L(\d+)">([^\r\n]*?)<\/p>/g),m=>({
+    number:Number(m[1]),text:m[2].replace(/<\/?b>/g,'').replace(/&quot;/g,'"').replace(/&#x27;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&')
+  }));
+  if (!pilot.scenes.every(scene=>lines.some(l=>l.number===scene.line))) throw Error('The scene markers are incomplete.');
+  transcriptLines=lines;
+}
+
+function viewComparison(requested) {
+  const selected=pilot.scenes.find(s=>s.id===requested) || pilot.scenes[0];
+  document.body.classList.add('reading');
+  app.innerHTML=`<div class="page-head">
+    <div><h1>Pilot · Scene comparison</h1>
+    <p>${transcriptLines.length?'Archived transcript · '+pilot.transcript_revision:'Scene summaries from the archived wiki'} · Breaking Bad Wiki contributors</p></div>
+    <div class="hero-actions"><a class="btn" href="#scripts">All scripts</a><a class="btn btn-primary" href="#episode/${pilot.id}/${selected.id}">Return to scene</a></div></div>
+    <div class="byline">
+      <label>Jump to <select id="compare-jump" style="max-width:78vw"><option value="">All 41 scenes</option>${pilot.scenes.map(scene=>`<option value="${scene.id}" ${requested && scene===selected?'selected':''}>${esc(scene.act)} · ${esc(scene.title)}</option>`).join('')}</select></label>
+      <label class="btn btn-sm">Load archived transcript<input hidden id="compare-file" type="file" accept=".html"></label>
+      <span class="small" role="status" id="compare-notice">${transcriptLines.length?'Transcript loaded for this tab.':'Choose pilot-transcript.html to read dialogue in this tab. The file stays on your device.'}</span>
+    </div>
+    <div id="compare-body">${pilot.scenes.map((scene,i)=>{
+      const beats=scene.riffs.filter(r=>r.status==='incorporated');
+      const lines=transcriptLines.filter(l=>l.number>=scene.line && l.number<(pilot.scenes[i+1]?.line??Infinity));
+      return `<article class="item-row" ${requested && selected!==scene?'hidden':''} id="compare-${scene.id}">
+        <div class="card-head"><strong>${esc(scene.act)} · ${esc(scene.title)}</strong>
+        <a href="#episode/${pilot.id}/${scene.id}">Write here</a></div>
+        <div class="grid-2">
+          <div class="card"><div class="kicker">${lines.length?'Transcript':'Original scene'} · ${esc(scene.place)}</div>
+          ${lines.length?lines.map(l=>`<p>${esc(l.text)}</p>`).join(''):`<p>${esc(scene.summary)}</p>`}</div>
+          <div class="card"><div class="kicker">Reviewed draft</div>
+          ${beats.map(r=>`<strong>${esc(r.title)}</strong><p>${esc(r.beat)}</p><small>${esc(r.author||'Room archive')} · edited by ${esc(r.editor)}</small>`).join('')||'<span class="muted">No incorporated writing yet.</span>'}</div>
+        </div></article>`;
+    }).join('')}</div>`;
+  document.getElementById('compare-jump').onchange=e=>location.hash='#scripts/pilot/'+e.target.value;
+  document.getElementById('compare-file').onchange=async e=>{
+    const file=e.target.files[0];
+    if (!file) return;
+    try {
+      if (file.size>1000000) throw Error('Choose the generated Pilot transcript HTML file.');
+      loadTranscript(await file.text());
+      if (document.getElementById('compare-body')) route();
+    } catch(error) { document.getElementById('compare-notice').textContent=error.message; }
+  };
+}
+
 function viewScripts() {
   app.innerHTML = `
     <div class="page-head">
@@ -1502,7 +1586,10 @@ function viewScripts() {
         <h1>Scripts (${DATA.scripts.length})</h1>
         <p>Fountain screenplay drafts rendered in the browser.</p>
       </div>
-      <a class="btn btn-sm" href="${hosted ? publicBuild : ''}review.html">Side-by-Side Reviews</a>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#scripts/pilot">Compare Pilot scenes</a>
+        <a class="btn btn-sm" href="${hosted ? publicBuild : ''}review.html">Fountain reviews</a>
+      </div>
     </div>
 
     <div class="compact-list">
@@ -1542,6 +1629,7 @@ function route() {
   else if (activeTab === 'gags') viewGagsAndLore();
   else if (activeTab === 'sessions') viewSessions();
   else if (activeTab === 'decisions') { if (param) state.decStatus=''; viewDecisions(); }
+  else if (section==='scripts' && param==='pilot') viewComparison(scene);
   else if (activeTab === 'scripts') viewScripts();
   else viewDashboard();
 

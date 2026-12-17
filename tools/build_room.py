@@ -20,6 +20,11 @@ DEFAULT_REPO_URL = "https://github.com/brdy777/bb-alternate-uni"
 DEFAULT_BRANCH = "main"
 
 VALID_EPISODE_STAGES = STAGES
+LOCAL_CAST = {
+    "Walter White": "BB-S5B-Walt-590.jpg",
+    "Hank Schrader": "BBWA_Hank_Schrader.jpg",
+    "Walter White Jr.": "1x03_-_Hank_and_Jr_at_the_Crystal_Plaza.jpg",
+}
 VALID_DECISION_STATUSES = {"riffing", "proposed", "locked", "alternate"}
 EP_CODE_RE = re.compile(r"\bS\d\dE\d\d\b", re.IGNORECASE)
 
@@ -364,6 +369,8 @@ def build_writers_room() -> Path:
         "repo_url": repo_url,
         "branch": branch,
         "built_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "cast_images": {name: file for name, file in LOCAL_CAST.items()
+                        if (ROOT / "media/local/cast" / file).is_file()},
         "local_transcript": (ROOT / "wiki/local/pilot-transcript.html").is_file(),
         "has_wiki_index": (BUILD / "wiki-index.html").is_file(),
         "has_catalog": (BUILD / "catalog.html").is_file(),

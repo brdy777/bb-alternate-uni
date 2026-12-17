@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from build_room import ROOT
+from build_room import ROOT, LOCAL_CAST
 from pilot_sync import Hold, PilotSync, PITCHES, SHEET
 
 SCENES = "original/scenes/bb-s01e01.json"
@@ -181,6 +181,10 @@ class Handler(BaseHTTPRequestHandler):
             local = self.server.room.root / path[1:]
             if local.is_file():
                 return self.reply(200, local.read_bytes(), "text/html")
+        if not self.server.members and path in {"/media/local/cast/" + file for file in LOCAL_CAST.values()}:
+            photo = self.server.room.root / path[1:]
+            if photo.is_file():
+                return self.reply(200, photo.read_bytes(), "image/jpeg")
         allowed = {"/", "/index.html", "/review.html", "/continuity.html"}
         if not self.server.members:
             allowed.update(("/catalog.html", "/wiki-index.html"))
