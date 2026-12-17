@@ -399,11 +399,37 @@
     <a class="tab" data-tab="scripts" href="#scripts">Scripts</a>
   </nav>
   <div class="topbar-actions">
+    <div id="private-user-bar" style="display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap"></div>
     <button class="btn btn-primary btn-sm" id="quick-riff-btn" type="button">+ Quick Riff</button>
   </div>
 </header>
 
 <dialog id="thread-panel" aria-labelledby="thread-title"></dialog>
+<dialog id="admin-modal" aria-labelledby="admin-title">
+  <div class="card-head">
+    <h2 id="admin-title">Room Access &amp; GitHub Sync</h2>
+    <button class="btn btn-sm" id="admin-close" type="button">Close</button>
+  </div>
+  <div class="card" style="margin-bottom:0.7rem">
+    <div class="card-head">
+      <div class="small" id="admin-sync-status">Checking Git sync…</div>
+      <button class="btn btn-sm" id="admin-sync-now" type="button">Sync now</button>
+    </div>
+  </div>
+  <form id="admin-add-form" class="card" style="margin-bottom:0.7rem">
+    <div class="filters" style="margin-bottom:0">
+      <input id="admin-login" type="text" required placeholder="GitHub username (e.g. partner-handle)" style="flex:1;min-width:11rem">
+      <select id="admin-role" aria-label="Role">
+        <option value="contributor">Contributor (pitch &amp; comment)</option>
+        <option value="editor">Editor (approve, lock &amp; advance)</option>
+        <option value="reader">Reader (read-only)</option>
+        <option value="admin">Admin (manage access &amp; sync)</option>
+      </select>
+      <button class="btn btn-primary btn-sm" type="submit">Grant / Update Access</button>
+    </div>
+  </form>
+  <div id="admin-members-list"></div>
+</dialog>
 <main class="wrap" id="app"></main>
 
 <dialog id="quick-modal">
@@ -431,6 +457,7 @@
     <textarea id="qr-body" placeholder="- What if Kuby's fake magic wand actually causes Ted to trip on the rug?&#10;- Dialogue beat..."></textarea>
   </div>
   <div class="hero-actions" style="margin-top:0.6rem">
+    <button class="btn btn-primary" id="qr-save-room" type="button" hidden>Save to Room</button>
     <button class="btn btn-amber" id="qr-synthesize" type="button">Preview organized notes</button>
     <button class="btn btn-primary" id="qr-copy" type="button">Copy Markdown</button>
     <button class="btn" id="qr-download" type="button">Download .md</button>
@@ -455,6 +482,10 @@ const state = {
   decStatus: '',
   sessionComposerOpen: false,
   decComposerOpen: false,
+  epRiffComposerOpen: false,
+  castComposerOpen: false,
+  gagComposerOpen: false,
+  scriptComposerOpen: false,
 };
 
 function esc(s) {
@@ -701,6 +732,8 @@ function openQuickModal(prefill = {}) {
   document.getElementById('qr-topic').value = prefill.topic || '';
   document.getElementById('qr-episodes').value = prefill.episodes || '';
   document.getElementById('qr-body').value = prefill.body || '';
+  const saveRoomBtn = document.getElementById('qr-save-room');
+  if (saveRoomBtn) saveRoomBtn.hidden = !canWriteRoom();
   modal.showModal();
 }
 
@@ -732,6 +765,14 @@ document.getElementById('qr-synthesize').onclick = () => {
   if (!document.getElementById('qr-writer').value.trim() && result.writers.length) document.getElementById('qr-writer').value = result.writers.join(', ');
   input.value = result.body + '\n\n## Original input\n\n' + input.value.split('\n').map(line => '    ' + line).join('\n');
   toast('Raw input organized into session format.');
+};
+document.getElementById('qr-save-room').onclick = async () => {
+  const topic = document.getElementById('qr-topic').value.trim();
+  const episodes = document.getElementById('qr-episodes').value.trim();
+  const body = document.getElementById('qr-body').value.trim();
+  if (!topic || !body) { toast('Add a topic and notes before saving to the room.'); return; }
+  const out = await submitRoomAction({ action: 'session.create', title: topic, episodes, body }, 'Saved Quick Riff as a room session.');
+  if (out) modal.close();
 };
 document.getElementById('qr-copy').onclick = () => {
   const md = buildSessionMarkdown(
@@ -921,6 +962,56 @@ function viewEpisodes() {
 
 const sceneDrafts = new Map();
 /*PILOT_JS*/
+/*PRIVATE_ROOM_JS*/
+
+function epRiffCard(ep, r) {
+  const current = r.revisionText || r.idea;
+  const login = (privateRoom.user?.login || '').toLowerCase();
+  const revise = canWriteRoom() && r.status === 'changes-requested' && (r.author || '').toLowerCase() === login;
+  const edit = canEditRoom() && r.status !== 'incorporated';
+  const accepted = r.status === 'accepted';
+  const actions = [['accepted','Accept'],['changes-requested','Request changes'],['saved','Save for later'],
+    ['alternate','Keep as alternate'],['declined','Decline'],['discussing','Discuss']];
+  return `<div class="scene-idea" id="${esc(r.id)}">
+    <strong>${esc(r.title)}</strong> <span class="badge">${esc(r.act || 'General')} · ${esc(r.kind || 'Riff')}</span> <span class="badge">${esc(r.status)}</span>
+    <div class="small">@${esc(r.author || 'room')} · ${esc((r.created || '').slice(0, 10))}</div>
+    <p>${esc(r.beat || current)}</p>
+    ${r.later ? `<p class="small">Later · ${esc(r.later)}</p>` : ''}
+    <details><summary>${canWriteRoom() ? 'Review & discussion' : 'History'}</summary>
+      ${r.beat || r.revisionText ? `<p class="small">Original · ${esc(r.idea)}</p>` : ''}
+      ${(r.history || []).map(h => `<p class="small"><b>@${esc(h.by)}</b> · ${esc(h.action)} · ${esc((h.at || '').slice(0, 10))} ${esc([h.note, h.idea].filter(Boolean).join(' — '))}</p>`).join('')}
+      ${canWriteRoom() ? `<div class="review-tools" data-ep-review="${esc(r.id)}">
+        <label>Comment or decision note<textarea name="note" maxlength="1200" placeholder="Required for comments and change requests"></textarea></label>
+        <button class="btn btn-sm" type="button" data-ep-act="comment">Comment</button>
+        ${edit ? actions.filter(([a]) => a !== r.status).map(([a, t]) => `<button class="btn btn-sm ${a === 'accepted' ? 'btn-primary' : ''}" type="button" data-ep-act="${a}">${t}</button>`).join('') : ''}
+        ${revise || (edit && accepted) ? `<label>${revise ? 'Revised pitch' : 'Final beat wording'}<textarea name="wording" maxlength="4000">${esc(current)}</textarea></label>
+          <button class="btn btn-primary btn-sm" type="button" data-ep-act="${revise ? 'revise' : 'incorporate'}">${revise ? 'Resubmit' : 'Incorporate Beat'}</button>` : ''}
+      </div>` : ''}
+    </details>
+  </div>`;
+}
+
+function bindEpRiffActions(ep) {
+  for (const box of app.querySelectorAll('[data-ep-review]')) {
+    const id = box.dataset.epReview;
+    box.onclick = async ev => {
+      const btn = ev.target.closest('button[data-ep-act]');
+      if (!btn) return;
+      const act = btn.dataset.epAct;
+      const note = box.querySelector('[name=note]')?.value || '';
+      const wording = box.querySelector('[name=wording]')?.value || '';
+      if (act === 'incorporate' && !confirm('Incorporate this beat with writer credit?')) return;
+      await submitRoomAction({
+        action: 'episode.' + act,
+        episode_id: ep.id,
+        id,
+        note,
+        ...(act === 'incorporate' ? { beat: wording } : {}),
+        ...(act === 'revise' ? { idea: wording } : {}),
+      }, act === 'incorporate' ? 'Beat incorporated.' : 'Updated episode riff.');
+    };
+  }
+}
 
 function sceneWorkspace(ep, requested) {
   const scenes = ep.scenes;
@@ -977,7 +1068,7 @@ function sceneWorkspace(ep, requested) {
           ${sceneBoard(scene)}
           ${scene.riffs.map(riffCard).join('')}
           <h3 class="small">New riff</h3>
-          ${pagesPilot ? joinLink() : `<form data-scene="${esc(scene.id)}">
+          ${pagesPilot ? joinLink() : isPrivate && !canWriteRoom() ? '<p class="small">Read-only access — ask an admin for contributor access to pitch or comment on Pilot scenes.</p>' : `<form data-scene="${esc(scene.id)}">
               ${hosted ? displayName('pitch-writer') : ''}
               <label>Type (required) <select name="kind" required><option value="">Choose a type</option>
                 <option>Premise</option><option>Dialogue</option><option>Gag</option><option>Rewrite</option><option>Continuity</option>
@@ -985,7 +1076,7 @@ function sceneWorkspace(ep, requested) {
               <label>Short title (required) <input type="text" name="topic" maxlength="100" required></label>
               <label>Your idea (required) <textarea placeholder="What would you change here?" name="idea" required maxlength="4000"></textarea></label>
               <label>Later consequences (optional) <input type="text" name="later" maxlength="240"></label>
-              <p class="small">${ROOM_MODE === 'local' ? 'Unsent drafts stay on this browser. Clear the fields to remove a draft.' : 'Download to keep a copy before reloading.'} ${room.sync || hosted ? 'Riffs and display names are public. No account needed.' : liveRoom ? 'Submitted ideas and credit go into the room files.' : 'Download a structured draft until the live room is connected.'}</p>
+              <p class="small">${ROOM_MODE === 'local' ? 'Unsent drafts stay on this browser. Clear the fields to remove a draft.' : 'Download to keep a copy before reloading.'} ${isPrivate ? 'Submitted ideas save to the private room under @' + esc(privateRoom.user?.login || '') + ' and sync to GitHub.' : room.sync || hosted ? 'Riffs and display names are public. No account needed.' : liveRoom ? 'Submitted ideas and credit go into the room files.' : 'Download a structured draft until the live room is connected.'}</p>
               <div><button type="submit" class="btn btn-primary">${liveRoom ? 'Submit riff' : 'Download draft'}</button>
               ${liveRoom ? '<button type="button" class="btn" data-save>Download draft</button>' : ''}</div>
               <p role="status" class="small"></p>
@@ -1022,7 +1113,7 @@ function bindSceneForms(ep) {
       const title = `[${ep.code} · ${scene.id}] ${get('topic')}`;
       const body = `**${ep.code} · ${scene.title}** (${scene.id})\n\nType: ${get('kind')}\n\n${get('idea')}`
         + (get('later') ? `\n\nLater consequences: ${get('later')}` : '');
-      const sceneLink = `https://brdy777.github.io/bb-alternate-uni/#episode/${ep.id}/${scene.id}`;
+      const sceneLink = `${isPrivate ? location.origin + '/#episode/' : 'https://brdy777.github.io/bb-alternate-uni/#episode/'}${ep.id}/${scene.id}`;
       return {title, body: body + `\n\n[Open scene](${sceneLink})`};
     }
     const saveBtn = form.querySelector('[data-save]');
@@ -1107,13 +1198,40 @@ function viewEpisodeDetail(id, requested) {
         <h1 style="margin:0.25rem 0 0;font-size:1.45rem">${esc(ep.title)}</h1>
       </div>
       <div class="hero-actions">
+        ${!guide && canEditRoom() ? `<label class="small" style="display:inline-flex;align-items:center;gap:0.25rem">Stage <select id="ep-stage-select">${['template','riffing','outlined','drafting','locked'].map(st=>`<option value="${st}" ${ep.status===st?'selected':''}>${esc(st)}</option>`).join('')}</select></label>` : ''}
         <button class="btn btn-primary btn-sm" id="ep-quick-riff" type="button">+ Quick Riff</button>
         <a class="btn btn-sm" href="${hosted ? publicBuild : ''}continuity.html#${esc(ep.id)}">Continuity View</a>
       </div>
     </div>
 
     `;
-  app.innerHTML = `${header}
+  const epRiffs = !guide && privateRoom.active ? (privateRoom.episodeRiffs[ep.id] || []) : [];
+  const epRoomSection = !guide && privateRoom.active ? `
+    <section class="card" style="margin-bottom:0.7rem">
+      <div class="card-head">
+        <h2>Room Pitches &amp; Beats (${epRiffs.length})</h2>
+        ${canWriteRoom() ? `<button class="btn btn-primary btn-sm" id="toggle-ep-riff" type="button">${state.epRiffComposerOpen ? 'Close Pitch Form' : '+ Pitch Beat / Riff'}</button>` : '<span class="small">Read-only access</span>'}
+      </div>
+      ${canWriteRoom() ? `<div id="ep-riff-composer" ${state.epRiffComposerOpen ? '' : 'hidden'} style="margin-top:0.5rem;padding-top:0.5rem;border-top:1px solid var(--border)">
+        <div class="grid-2">
+          <div>
+            <div class="field"><label for="er-act">Act</label><select id="er-act"><option>General</option><option>Teaser</option><option>Act I</option><option>Act II</option><option>Act III</option><option>Act IV</option></select></div>
+            <div class="field"><label for="er-kind">Type</label><select id="er-kind"><option>Premise</option><option>Dialogue</option><option>Gag</option><option>Rewrite</option><option>Continuity</option></select></div>
+            <div class="field"><label for="er-title">Short title</label><input id="er-title" type="text" maxlength="100" placeholder="e.g. Cold open tweak"></div>
+          </div>
+          <div>
+            <div class="field"><label for="er-idea">Your pitch or beat</label><textarea id="er-idea" maxlength="4000" placeholder="Pitch the beat, joke, or rewrite..."></textarea></div>
+            <div class="field"><label for="er-later">Later consequences (optional)</label><input id="er-later" type="text" maxlength="240" placeholder="Callbacks affected later..."></div>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" id="er-submit" type="button">Submit Riff to Room</button>
+      </div>` : ''}
+      <div class="compact-list" style="margin-top:0.5rem">
+        ${epRiffs.length ? epRiffs.map(r => epRiffCard(ep, r)).join('') : '<div class="small muted">No episode-specific riffs in the room yet.</div>'}
+      </div>
+    </section>
+  ` : '';
+  app.innerHTML = `${header}${epRoomSection}
     <div class="grid-2">
       <section class="card">
         <h2>Original Breaking Bad Backbone</h2>
@@ -1176,8 +1294,29 @@ function viewEpisodeDetail(id, requested) {
       report.open = !report.open;
       if (report.open) report.scrollIntoView();
     };
+  } else if (privateRoom.active) {
+    const stageSel = document.getElementById('ep-stage-select');
+    if (stageSel) stageSel.onchange = () => submitRoomAction({ action: 'episode.stage', episode_id: ep.id, stage: stageSel.value }, `Episode stage set to ${stageSel.value}.`);
+    const toggleEpBtn = document.getElementById('toggle-ep-riff');
+    if (toggleEpBtn) toggleEpBtn.onclick = () => {
+      state.epRiffComposerOpen = !state.epRiffComposerOpen;
+      document.getElementById('ep-riff-composer').hidden = !state.epRiffComposerOpen;
+      toggleEpBtn.textContent = state.epRiffComposerOpen ? 'Close Pitch Form' : '+ Pitch Beat / Riff';
+    };
+    const submitEpBtn = document.getElementById('er-submit');
+    if (submitEpBtn) submitEpBtn.onclick = async () => {
+      const act = document.getElementById('er-act').value;
+      const kind = document.getElementById('er-kind').value;
+      const title = document.getElementById('er-title').value.trim();
+      const idea = document.getElementById('er-idea').value.trim();
+      const later = document.getElementById('er-later').value.trim();
+      if (!title || !idea) { toast('Enter a short title and your riff idea.'); return; }
+      const out = await submitRoomAction({ action: 'episode.riff', episode_id: ep.id, act, kind, title, idea, later }, 'Submitted episode riff.');
+      if (out) state.epRiffComposerOpen = false;
+    };
+    bindEpRiffActions(ep);
   }
-  document.getElementById('ep-quick-riff').onclick = guide && (pagesPilot) ? () => app.querySelector('.room-bar a').click() : guide && liveRoom ? focusPitch : () => openQuickModal({
+  document.getElementById('ep-quick-riff').onclick = guide && (pagesPilot) ? () => app.querySelector('.room-bar a').click() : guide && liveRoom && (!isPrivate || canWriteRoom()) ? focusPitch : () => openQuickModal({
     topic: `${ep.code} ${ep.title} riffs`,
     episodes: ep.code,
     body: `- **${ep.code} idea:** `,
@@ -1197,13 +1336,51 @@ function castSlot(character,slot) {
 }
 
 function viewCasting() {
+  const pitches = privateRoom.active ? privateRoom.castingPitches : [];
   app.innerHTML = `
     <div class="page-head">
       <div>
         <h1>Casting Board (${DATA.casting.length})</h1>
         <p>All picks are provisional. Expand a character for original credits and visual references.</p>
       </div>
+      ${canWriteRoom() ? `<button class="btn btn-primary btn-sm" id="toggle-cast-composer" type="button">${state.castComposerOpen ? 'Close Composer' : '+ Pitch Recast'}</button>` : ''}
     </div>
+    ${canWriteRoom() ? `<section class="card composer-panel" id="cast-composer" ${state.castComposerOpen ? '' : 'hidden'}>
+      <div class="card-head">
+        <h2>Pitch an AU Recast</h2>
+        <button class="btn btn-sm" id="close-cast-composer" type="button">Close</button>
+      </div>
+      <div class="filters" style="margin-bottom:0.4rem">
+        <input id="cp-char" list="cast-char-list" type="text" placeholder="Character (e.g. Walter White)" style="flex:1;min-width:11rem">
+        <input id="cp-pick" type="text" placeholder="Actor pick" style="flex:1;min-width:11rem">
+        <input id="cp-notes" type="text" placeholder="Why / energy / notes (optional)" style="flex:1.4;min-width:12rem">
+        <button class="btn btn-primary btn-sm" id="cp-submit" type="button">Submit Pitch</button>
+      </div>
+      <datalist id="cast-char-list">${DATA.casting.map(c => `<option value="${esc(c.character)}">`).join('')}</datalist>
+    </section>` : ''}
+    ${privateRoom.active && pitches.length ? `<section class="card" style="margin-bottom:0.65rem">
+      <h2>Proposed Recast Pitches (${pitches.length})</h2>
+      <div class="compact-list" style="margin-top:0.4rem">
+        ${pitches.map(p => {
+          const cur = DATA.casting.find(c => c.character.toLowerCase() === (p.character || '').toLowerCase());
+          const defaultPicks = cur?.picks ? `${cur.picks}; ${p.pick}` : p.pick;
+          return `<div class="item-row">
+            <div class="card-head">
+              <div><strong>${esc(p.character)}</strong> → <b>${esc(p.pick)}</b> <span class="small">@${esc(p.by)} · ${esc((p.at || '').slice(0, 10))}</span></div>
+              <span class="badge ${p.status === 'adopted' ? 'b-locked' : 'b-proposed'}">${esc(p.status)}</span>
+            </div>
+            ${p.notes ? `<div class="small muted">${esc(p.notes)}</div>` : ''}
+            ${canEditRoom() && p.status !== 'adopted' ? `<div class="filters" style="margin:0.35rem 0 0">
+              <input type="text" data-adopt-picks="${esc(p.id)}" value="${esc(defaultPicks)}" maxlength="400" aria-label="Updated picks" style="flex:1;min-width:12rem">
+              <select data-adopt-status="${esc(p.id)}" aria-label="New casting status">
+                ${['Riffing','Dual-Cast','Leading','Locked'].map(st => `<option value="${st}" ${(cur?.status || 'Leading') === st ? 'selected' : ''}>${esc(st)}</option>`).join('')}
+              </select>
+              <button class="btn btn-primary btn-sm" type="button" data-adopt-cast="${esc(p.id)}" data-adopt-char="${esc(p.character)}" data-adopt-notes="${esc(p.notes || '')}">Adopt</button>
+            </div>` : ''}
+          </div>`;
+        }).join('')}
+      </div>
+    </section>` : ''}
     <div class="filters">
       <input id="f-cast-q" type="search" value="${esc(state.castSearch)}" placeholder="Search character, actor, contributor...">
       <select id="f-cast-status">
@@ -1219,6 +1396,42 @@ function viewCasting() {
     </details>
     ${renderFooter()}
   `;
+
+  const setCastComposer = open => {
+    state.castComposerOpen = open;
+    const panel = document.getElementById('cast-composer');
+    const btn = document.getElementById('toggle-cast-composer');
+    if (panel) panel.hidden = !open;
+    if (btn) btn.textContent = open ? 'Close Composer' : '+ Pitch Recast';
+  };
+  const toggleCastBtn = document.getElementById('toggle-cast-composer');
+  if (toggleCastBtn) toggleCastBtn.onclick = () => setCastComposer(!state.castComposerOpen);
+  const closeCastBtn = document.getElementById('close-cast-composer');
+  if (closeCastBtn) closeCastBtn.onclick = () => setCastComposer(false);
+  const submitCastBtn = document.getElementById('cp-submit');
+  if (submitCastBtn) submitCastBtn.onclick = async () => {
+    const character = document.getElementById('cp-char').value.trim();
+    const pick = document.getElementById('cp-pick').value.trim();
+    const notes = document.getElementById('cp-notes').value.trim();
+    if (!character || !pick) { toast('Enter both a character and an actor pick.'); return; }
+    const out = await submitRoomAction({ action: 'casting.pitch', character, pick, notes }, 'Submitted recast pitch.');
+    if (out) state.castComposerOpen = false;
+  };
+  app.querySelectorAll('[data-adopt-cast]').forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.dataset.adoptCast;
+      const picks = app.querySelector(`[data-adopt-picks="${CSS.escape(id)}"]`)?.value || '';
+      const status = app.querySelector(`[data-adopt-status="${CSS.escape(id)}"]`)?.value || 'Leading';
+      submitRoomAction({
+        action: 'casting.review',
+        character: btn.dataset.adoptChar,
+        status,
+        picks,
+        notes: btn.dataset.adoptNotes || '',
+        pitch_id: id,
+      }, `Adopted pick for ${btn.dataset.adoptChar}.`);
+    };
+  });
 
   const performers = character => [...new Set(DATA.episodes.flatMap(e=>e.cast.filter(c=>c.character===character).map(c=>c.original)).filter(Boolean))];
   function paint() {
@@ -1237,8 +1450,10 @@ function viewCasting() {
             <td><details><summary><strong>${esc(c.character)}</strong></summary>
               ${characterCard(c)}
               ${hosted?'': ['Original cast','Alternate picks','Concept art'].map(slot=>castSlot(c.character,slot)).join('')}
-            </details><span class="${badgeClass(c.status)}">${esc(c.status)}</span></td>
-            <td>${castLabel(c)}<div>${noteButton(castKey(c.character),c.character,'','Notes & change history')}</div></td>
+            </details><span class="${badgeClass(c.status)}">${esc(c.status)}</span>
+            ${canEditRoom() ? `<select data-cast-status="${esc(c.character)}" aria-label="Status for ${esc(c.character)}" style="width:auto;padding:0.12rem 0.3rem;font-size:0.75rem;margin-top:0.2rem">${['Riffing','Dual-Cast','Leading','Locked'].map(st=>`<option value="${st}" ${c.status===st?'selected':''}>${esc(st)}</option>`).join('')}</select>` : ''}</td>
+            <td>${castLabel(c)}<div>${noteButton(castKey(c.character),c.character,'','Notes & change history')}</div>
+            ${canEditRoom() ? `<details style="margin-top:0.25rem"><summary class="small">Edit picks</summary><form data-cast-edit="${esc(c.character)}" style="margin-top:0.25rem"><input name="picks" value="${esc(c.picks || '')}" maxlength="400" placeholder="Actor picks" style="margin-bottom:0.25rem"><input name="notes" value="${esc(c.notes || '')}" maxlength="600" placeholder="Casting notes" style="margin-bottom:0.25rem"><button class="btn btn-sm btn-primary" type="submit">Save Picks</button></form></details>` : ''}</td>
             <td class="muted">${inlineMd(c.notes)}</td>
             <td>${c.episode_count ? `<button class="btn btn-sm" type="button" data-char="${esc(c.character)}">${c.episode_count} ep${c.episode_count===1?'':'s'}</button>` : '<span class="small">—</span>'}</td>
           </tr>
@@ -1259,6 +1474,23 @@ function viewCasting() {
     }
     grid.onchange=e=>{
       if (e.target.dataset.photo && e.target.files[0]) preview(e.target,e.target.dataset.photo,e.target.files[0]);
+      if (e.target.dataset.castStatus) {
+        submitRoomAction({ action: 'casting.review', character: e.target.dataset.castStatus, status: e.target.value }, `Updated ${e.target.dataset.castStatus} casting status.`);
+      }
+    };
+    grid.onsubmit=e=>{
+      const form = e.target.closest('form[data-cast-edit]');
+      if (!form) return;
+      e.preventDefault();
+      const character = form.dataset.castEdit;
+      const cur = DATA.casting.find(c => c.character === character);
+      submitRoomAction({
+        action: 'casting.review',
+        character,
+        status: cur?.status || 'Riffing',
+        picks: form.elements.picks.value,
+        notes: form.elements.notes.value,
+      }, `Updated picks for ${character}.`);
     };
     grid.onclick=e=>{
       if(e.target.dataset.clearPhoto) preview(e.target,e.target.dataset.clearPhoto);
@@ -1288,6 +1520,7 @@ function viewGagsAndLore() {
   ];
 
   const bodyHtml=state.loreSub==='genesis'?`<section class="card" data-lore>${renderMd(DATA.lore.genesis)}</section>`:boardList(state.loreSub);
+  const gagPitches = privateRoom.active && state.loreSub === 'gags' ? privateRoom.gagPitches : [];
 
   app.innerHTML = `
     <div class="page-head">
@@ -1297,14 +1530,81 @@ function viewGagsAndLore() {
       </div>
       <div class="subtabs" style="margin:0">
         ${subs.map(([k, lbl]) => `<button class="btn btn-sm ${state.loreSub===k?'btn-primary':''}" data-sub="${k}" type="button">${esc(lbl)}</button>`).join('')}
+        ${state.loreSub === 'gags' && canWriteRoom() ? `<button class="btn btn-primary btn-sm" id="toggle-gag-composer" type="button">${state.gagComposerOpen ? 'Close Composer' : '+ Pitch Gag'}</button>` : ''}
       </div>
     </div>
+    ${state.loreSub === 'gags' && canWriteRoom() ? `<section class="card composer-panel" id="gag-composer" ${state.gagComposerOpen ? '' : 'hidden'}>
+      <div class="card-head">
+        <h2>Pitch a Running Gag</h2>
+        <button class="btn btn-sm" id="close-gag-composer" type="button">Close</button>
+      </div>
+      <div class="grid-2">
+        <div>
+          <div class="field"><label for="gp-title">Gag title</label><input id="gp-title" type="text" maxlength="120" placeholder="e.g. Everyone has an MFA"></div>
+          <div class="field"><label for="gp-chars">Characters involved</label><input id="gp-chars" type="text" maxlength="200" placeholder="Walter, Jesse, Skyler"></div>
+          <div class="field"><label for="gp-eps">Episodes touched (optional)</label><input id="gp-eps" type="text" placeholder="S01E01, S01E04"></div>
+        </div>
+        <div>
+          <div class="field"><label for="gp-bit">The core bit</label><textarea id="gp-bit" maxlength="1500" placeholder="How the joke pays off across scenes..."></textarea></div>
+          <div class="field"><label for="gp-gaps">Open questions (optional)</label><input id="gp-gaps" type="text" maxlength="400" placeholder="Constraints or questions..."></div>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-sm" id="gp-submit" type="button">Submit Gag Pitch</button>
+    </section>` : ''}
+    ${privateRoom.active && state.loreSub === 'gags' && gagPitches.length ? `<section class="card" style="margin-bottom:0.65rem">
+      <h2>Proposed Running Gags (${gagPitches.length})</h2>
+      <div class="compact-list" style="margin-top:0.4rem">
+        ${gagPitches.map(g => `<div class="item-row">
+          <div class="card-head">
+            <div><strong>${esc(g.title)}</strong> <span class="small">(${esc(g.characters)}) · @${esc(g.by)}</span></div>
+            <div class="hero-actions">${episodeChips(g.episode_codes || [])} <span class="badge ${g.status === 'adopted' ? 'b-locked' : 'b-proposed'}">${esc(g.status)}</span></div>
+          </div>
+          <p style="margin:0.3rem 0">${esc(g.core_bit)}</p>
+          ${g.gaps ? `<div class="small muted">Open questions: ${esc(g.gaps)}</div>` : ''}
+          ${canEditRoom() && g.status !== 'adopted' ? `<div class="filters" style="margin:0.35rem 0 0">
+            <select data-gag-status="${esc(g.id)}" aria-label="Status for ${esc(g.title)}">
+              ${['Riffing','Leading','Locked'].map(st => `<option value="${st}">${st}</option>`).join('')}
+            </select>
+            <button class="btn btn-primary btn-sm" type="button" data-adopt-gag="${esc(g.id)}">Promote to Board</button>
+          </div>` : ''}
+        </div>`).join('')}
+      </div>
+    </section>` : ''}
     ${bodyHtml}
     ${renderFooter()}
   `;
 
   document.querySelectorAll('[data-sub]').forEach(btn => {
     btn.onclick = () => { boardFilter.q='';boardFilter.show='active';location.hash='#gags/'+btn.dataset.sub; };
+  });
+  const setGagComposer = open => {
+    state.gagComposerOpen = open;
+    const panel = document.getElementById('gag-composer');
+    const btn = document.getElementById('toggle-gag-composer');
+    if (panel) panel.hidden = !open;
+    if (btn) btn.textContent = open ? 'Close Composer' : '+ Pitch Gag';
+  };
+  const toggleGagBtn = document.getElementById('toggle-gag-composer');
+  if (toggleGagBtn) toggleGagBtn.onclick = () => setGagComposer(!state.gagComposerOpen);
+  const closeGagBtn = document.getElementById('close-gag-composer');
+  if (closeGagBtn) closeGagBtn.onclick = () => setGagComposer(false);
+  const submitGagBtn = document.getElementById('gp-submit');
+  if (submitGagBtn) submitGagBtn.onclick = async () => {
+    const title = document.getElementById('gp-title').value.trim();
+    const characters = document.getElementById('gp-chars').value.trim();
+    const core_bit = document.getElementById('gp-bit').value.trim();
+    const episodes = document.getElementById('gp-eps').value.trim();
+    const gaps = document.getElementById('gp-gaps').value.trim();
+    if (!title || !characters || !core_bit) { toast('Enter gag title, characters, and core bit.'); return; }
+    const out = await submitRoomAction({ action: 'gag.pitch', title, characters, core_bit, episodes, gaps }, 'Submitted running gag pitch.');
+    if (out) state.gagComposerOpen = false;
+  };
+  app.querySelectorAll('[data-adopt-gag]').forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.dataset.adoptGag;
+      const status = app.querySelector(`[data-gag-status="${CSS.escape(id)}"]`)?.value || 'Riffing';
+      submitRoomAction({ action: 'gag.adopt', pitch_id: id, status }, 'Promoted gag to canon board.');
+    };
   });
   if(document.getElementById('board-list')){
     document.getElementById('board-search').oninput=e=>{boardFilter.q=e.target.value;paintBoard();};
@@ -1314,29 +1614,31 @@ function viewGagsAndLore() {
 }
 
 function viewSessions() {
+  const allowCompose = !privateRoom.active || canWriteRoom();
   app.innerHTML = `
     <div class="page-head">
       <div>
         <h1>Sessions (${DATA.sessions.length})</h1>
         <p>Brainstorm logs and writing notes across the room.</p>
       </div>
-      <button class="btn btn-primary btn-sm" id="toggle-session-composer" type="button" aria-expanded="${state.sessionComposerOpen}">${state.sessionComposerOpen ? 'Close Composer' : '+ New Riff Session'}</button>
+      ${allowCompose ? `<button class="btn btn-primary btn-sm" id="toggle-session-composer" type="button" aria-expanded="${state.sessionComposerOpen}">${state.sessionComposerOpen ? 'Close Composer' : '+ New Riff Session'}</button>` : ''}
     </div>
 
-    <section class="card composer-panel" id="session-composer" ${state.sessionComposerOpen ? '' : 'hidden'}>
+    ${allowCompose ? `<section class="card composer-panel" id="session-composer" ${state.sessionComposerOpen ? '' : 'hidden'}>
       <div class="card-head">
         <h2>Draft a New Riff Session</h2>
         <button class="btn btn-sm" id="close-session-composer" type="button">Close</button>
       </div>
       <div class="grid-2">
         <div>
-          <div class="field"><label for="s-writer">Writers in the room</label><input id="s-writer" type="text" placeholder="Ged, Bradymac"></div>
+          <div class="field"><label for="s-writer">Writers in the room</label><input id="s-writer" type="text" value="${esc(privateRoom.active ? (privateRoom.user?.login || '') : '')}" placeholder="Ged, Bradymac"></div>
           <div class="field"><label for="s-title">Session topic</label><input id="s-title" type="text" placeholder="Season 3 Cousins & Larry David Mike riffs"></div>
           <div class="field"><label for="s-eps">Episodes touched (e.g., S03E01, S03E07)</label><input id="s-eps" type="text" placeholder="S03E01, S03E07"></div>
           <div class="field"><label for="s-body">Raw ideas &amp; dialogue bits</label><textarea id="s-body" placeholder="- Idea 1...&#10;- Idea 2..."></textarea></div>
           <div class="hero-actions">
+            ${privateRoom.active ? '<button class="btn btn-primary btn-sm" id="s-save-room" type="button">Save Session to Room</button>' : ''}
             <button class="btn btn-amber btn-sm" id="s-synthesize" type="button">Preview organized notes</button>
-            <button class="btn btn-primary btn-sm" id="s-copy" type="button">Copy Markdown</button>
+            <button class="btn ${privateRoom.active ? '' : 'btn-primary'} btn-sm" id="s-copy" type="button">Copy Markdown</button>
             <button class="btn btn-sm" id="s-dl" type="button">Download .md</button>
           </div>
         </div>
@@ -1345,7 +1647,7 @@ function viewSessions() {
           <div class="preview-box" id="s-preview"></div>
         </div>
       </div>
-    </section>
+    </section>` : ''}
 
     <div class="compact-list session-log">
       ${DATA.sessions.map(sess => `
@@ -1359,6 +1661,7 @@ function viewSessions() {
             <div class="hero-actions">
               ${episodeChips(sess.episodes.slice(0, 8))}
               <span class="${badgeClass(sess.status)}">${esc(sess.status)}</span>
+              ${canEditRoom() ? `<select data-session-status="${esc(sess.rel_path)}" aria-label="Session status for ${esc(sess.title)}" style="width:auto;padding:0.12rem 0.3rem;font-size:0.75rem">${['raw','slotted'].map(st=>`<option value="${st}" ${sess.status===st?'selected':''}>${st}</option>`).join('')}</select>` : ''}
             </div>
           </div>
           ${sessionOutcomes(sess)}
@@ -1372,48 +1675,64 @@ function viewSessions() {
     ${renderFooter()}
   `;
 
-  function setComposer(open) {
-    state.sessionComposerOpen = open;
-    const panel = document.getElementById('session-composer');
-    const btn = document.getElementById('toggle-session-composer');
-    panel.hidden = !open;
-    btn.setAttribute('aria-expanded', String(open));
-    btn.textContent = open ? 'Close Composer' : '+ New Riff Session';
-  }
-  document.getElementById('toggle-session-composer').onclick = () => setComposer(!state.sessionComposerOpen);
-  document.getElementById('close-session-composer').onclick = () => setComposer(false);
+  if (allowCompose && document.getElementById('session-composer')) {
+    function setComposer(open) {
+      state.sessionComposerOpen = open;
+      const panel = document.getElementById('session-composer');
+      const btn = document.getElementById('toggle-session-composer');
+      panel.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+      btn.textContent = open ? 'Close Composer' : '+ New Riff Session';
+    }
+    document.getElementById('toggle-session-composer').onclick = () => setComposer(!state.sessionComposerOpen);
+    document.getElementById('close-session-composer').onclick = () => setComposer(false);
 
-  function updatePrev() {
-    const w = document.getElementById('s-writer').value.trim();
-    const t = document.getElementById('s-title').value.trim();
-    const e = document.getElementById('s-eps').value.trim();
-    const b = document.getElementById('s-body').value.trim();
-    const fname = `${todayISO()}-${slug(t)}.md`;
-    document.getElementById('s-fname').textContent = `sessions/${fname}`;
-    const md = buildSessionMarkdown(w, t, e, b);
-    document.getElementById('s-preview').textContent = md;
-    return { fname, md };
-  }
-  ['s-writer','s-title','s-eps','s-body'].forEach(id => { document.getElementById(id).oninput = updatePrev; });
-  updatePrev();
-  document.getElementById('s-synthesize').onclick = () => {
-    const input = document.getElementById('s-body');
-    const result = synthesizeRawSession(input.value);
-    if (!input.value.trim() || !confirm('Apply this formatting? The original will be included below.\n\n' + result.body)) return;
-    if (!document.getElementById('s-title').value.trim() && result.topic) document.getElementById('s-title').value = result.topic;
-    if (!document.getElementById('s-eps').value.trim() && result.episodes) document.getElementById('s-eps').value = result.episodes;
-    if (!document.getElementById('s-writer').value.trim() && result.writers.length) document.getElementById('s-writer').value = result.writers.join(', ');
-    input.value = result.body + '\n\n## Original input\n\n' + input.value.split('\n').map(line => '    ' + line).join('\n');
+    function updatePrev() {
+      const w = document.getElementById('s-writer').value.trim();
+      const t = document.getElementById('s-title').value.trim();
+      const e = document.getElementById('s-eps').value.trim();
+      const b = document.getElementById('s-body').value.trim();
+      const fname = `${todayISO()}-${slug(t)}.md`;
+      document.getElementById('s-fname').textContent = `sessions/${fname}`;
+      const md = buildSessionMarkdown(w, t, e, b);
+      document.getElementById('s-preview').textContent = md;
+      return { fname, md };
+    }
+    ['s-writer','s-title','s-eps','s-body'].forEach(id => { document.getElementById(id).oninput = updatePrev; });
     updatePrev();
-    toast('Raw input organized into session Markdown.');
-  };
-  document.getElementById('s-copy').onclick = () => { const { md } = updatePrev(); navigator.clipboard?.writeText(md); toast('Copied session Markdown.'); };
-  document.getElementById('s-dl').onclick = () => { const { fname, md } = updatePrev(); downloadText(fname, md); toast(`Downloaded ${fname}`); };
+    const saveSessBtn = document.getElementById('s-save-room');
+    if (saveSessBtn) saveSessBtn.onclick = async () => {
+      const title = document.getElementById('s-title').value.trim();
+      const body = document.getElementById('s-body').value.trim();
+      const writers = document.getElementById('s-writer').value.trim();
+      const episodes = document.getElementById('s-eps').value.trim();
+      if (!title || !body) { toast('Add a session topic and notes before saving.'); return; }
+      const out = await submitRoomAction({ action: 'session.create', title, writers, episodes, body }, 'Saved session to room.');
+      if (out) state.sessionComposerOpen = false;
+    };
+    document.getElementById('s-synthesize').onclick = () => {
+      const input = document.getElementById('s-body');
+      const result = synthesizeRawSession(input.value);
+      if (!input.value.trim() || !confirm('Apply this formatting? The original will be included below.\n\n' + result.body)) return;
+      if (!document.getElementById('s-title').value.trim() && result.topic) document.getElementById('s-title').value = result.topic;
+      if (!document.getElementById('s-eps').value.trim() && result.episodes) document.getElementById('s-eps').value = result.episodes;
+      if (!document.getElementById('s-writer').value.trim() && result.writers.length) document.getElementById('s-writer').value = result.writers.join(', ');
+      input.value = result.body + '\n\n## Original input\n\n' + input.value.split('\n').map(line => '    ' + line).join('\n');
+      updatePrev();
+      toast('Raw input organized into session Markdown.');
+    };
+    document.getElementById('s-copy').onclick = () => { const { md } = updatePrev(); navigator.clipboard?.writeText(md); toast('Copied session Markdown.'); };
+    document.getElementById('s-dl').onclick = () => { const { fname, md } = updatePrev(); downloadText(fname, md); toast(`Downloaded ${fname}`); };
+  }
+  app.querySelectorAll('[data-session-status]').forEach(sel => {
+    sel.onchange = () => submitRoomAction({ action: 'session.status', rel_path: sel.dataset.sessionStatus, status: sel.value }, `Marked session ${sel.value}.`);
+  });
 }
 
 function viewDecisions() {
   const nextNum = String(DATA.decisions.length + 1).padStart(3, '0');
   const filtered = DATA.decisions.filter(d => !state.decStatus || d.status === state.decStatus);
+  const allowCompose = !privateRoom.active || canWriteRoom();
 
   app.innerHTML = `
     <div class="page-head">
@@ -1425,11 +1744,11 @@ function viewDecisions() {
         <div class="subtabs" style="margin:0">
           ${['','riffing','proposed','locked','alternate'].map(st => `<button class="btn btn-sm ${state.decStatus===st?'btn-primary':''}" data-dec="${st}" type="button">${st || 'All'}</button>`).join('')}
         </div>
-        <button class="btn btn-primary btn-sm" id="toggle-dec-composer" type="button" aria-expanded="${state.decComposerOpen}">${state.decComposerOpen ? 'Close Composer' : '+ Propose Decision'}</button>
+        ${allowCompose ? `<button class="btn btn-primary btn-sm" id="toggle-dec-composer" type="button" aria-expanded="${state.decComposerOpen}">${state.decComposerOpen ? 'Close Composer' : '+ Propose Decision'}</button>` : ''}
       </div>
     </div>
 
-    <section class="card composer-panel" id="dec-composer" ${state.decComposerOpen ? '' : 'hidden'}>
+    ${allowCompose ? `<section class="card composer-panel" id="dec-composer" ${state.decComposerOpen ? '' : 'hidden'}>
       <div class="card-head">
         <h2>Draft a New Canon Decision</h2>
         <button class="btn btn-sm" id="close-dec-composer" type="button">Close</button>
@@ -1440,11 +1759,12 @@ function viewDecisions() {
           <div class="field"><label for="d-cat">Category</label>
             <select id="d-cat"><option>Casting</option><option>Story / Structure</option><option>Running Gag</option><option>Lore</option></select>
           </div>
-          <div class="field"><label for="d-by">Proposed by</label><input id="d-by" type="text" placeholder="Your name"></div>
+          <div class="field"><label for="d-by">Proposed by</label><input id="d-by" type="text" value="${esc(privateRoom.active ? (privateRoom.user?.login || '') : '')}" placeholder="Your name"></div>
           <div class="field"><label for="d-eps">Episodes affected</label><input id="d-eps" type="text" placeholder="S02E11, S05E14"></div>
           <div class="field"><label for="d-choice">The choice &amp; options</label><textarea id="d-choice" placeholder="Explain the pitch and options A / B..."></textarea></div>
           <div class="hero-actions">
-            <button class="btn btn-primary btn-sm" id="d-copy" type="button">Copy Markdown</button>
+            ${privateRoom.active ? '<button class="btn btn-primary btn-sm" id="d-save-room" type="button">Submit Decision to Room</button>' : ''}
+            <button class="btn ${privateRoom.active ? '' : 'btn-primary'} btn-sm" id="d-copy" type="button">Copy Markdown</button>
             <button class="btn btn-sm" id="d-dl" type="button">Download .md</button>
           </div>
         </div>
@@ -1453,7 +1773,7 @@ function viewDecisions() {
           <div class="preview-box" id="d-preview"></div>
         </div>
       </div>
-    </section>
+    </section>` : ''}
 
     <div class="compact-list">
       ${filtered.map(d => `
@@ -1470,8 +1790,18 @@ function viewDecisions() {
             </div>
           </div>
           <details ${filtered.length <= 2 ? 'open' : ''}>
-            <summary>Options, rationale &amp; continuity impact</summary>
+            <summary>Options, rationale &amp; continuity impact${d.notes?.length ? ` (${d.notes.length} note${d.notes.length===1?'':'s'})` : ''}</summary>
             <div style="margin-top:0.45rem">${renderMd(d.body)}</div>
+            ${d.notes?.length ? `<div style="margin-top:0.45rem;padding-top:0.4rem;border-top:1px solid var(--border)">
+              ${d.notes.map(n => `<div class="small"><b>@${esc(n.by)}</b> · ${esc((n.at || '').slice(0, 10))} — ${esc(n.note)}</div>`).join('')}
+            </div>` : ''}
+            ${canWriteRoom() ? `<form data-dec-comment="${esc(d.id)}" style="margin-top:0.5rem;display:flex;gap:0.4rem;flex-wrap:wrap">
+              <input name="note" type="text" maxlength="1200" required placeholder="Add room note or vote..." style="flex:1;min-width:12rem">
+              <button class="btn btn-sm" type="submit">Post Note</button>
+            </form>` : ''}
+            ${canEditRoom() ? `<div class="hero-actions" style="margin-top:0.45rem">
+              ${['riffing','proposed','locked','alternate'].filter(st => st !== d.status).map(st => `<button class="btn btn-sm ${st==='locked'?'btn-primary':''}" type="button" data-dec-set="${esc(d.id)}" data-dec-val="${st}">Set ${st}</button>`).join('')}
+            </div>` : ''}
           </details>
         </article>
       `).join('') || '<div class="item-row muted">No decisions in this status yet.</div>'}
@@ -1483,35 +1813,56 @@ function viewDecisions() {
     btn.onclick = () => { state.decStatus = btn.dataset.dec; viewDecisions(); };
   });
 
-  function setDecComposer(open) {
-    state.decComposerOpen = open;
-    const panel = document.getElementById('dec-composer');
-    const btn = document.getElementById('toggle-dec-composer');
-    panel.hidden = !open;
-    btn.setAttribute('aria-expanded', String(open));
-    btn.textContent = open ? 'Close Composer' : '+ Propose Decision';
-  }
-  document.getElementById('toggle-dec-composer').onclick = () => setDecComposer(!state.decComposerOpen);
-  document.getElementById('close-dec-composer').onclick = () => setDecComposer(false);
+  if (allowCompose && document.getElementById('dec-composer')) {
+    function setDecComposer(open) {
+      state.decComposerOpen = open;
+      const panel = document.getElementById('dec-composer');
+      const btn = document.getElementById('toggle-dec-composer');
+      panel.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+      btn.textContent = open ? 'Close Composer' : '+ Propose Decision';
+    }
+    document.getElementById('toggle-dec-composer').onclick = () => setDecComposer(!state.decComposerOpen);
+    document.getElementById('close-dec-composer').onclick = () => setDecComposer(false);
 
-  function buildDec() {
-    const t = document.getElementById('d-title').value.trim() || 'New Parody Decision';
-    const cat = document.getElementById('d-cat').value;
-    const by = document.getElementById('d-by').value.trim() || 'Writers Room';
-    const eps = document.getElementById('d-eps').value.trim().split(/[,\s]+/).map(s=>s.toUpperCase()).filter(s=>/^S\d\dE\d\d$/.test(s));
-    const body = document.getElementById('d-choice').value.trim() || 'Describe the choice and competing options here.';
-    const idSlug = `${nextNum}-${slug(t)}`;
-    const fname = `${idSlug}.md`;
-    const eYaml = eps.length ? eps.map(e => `  - ${e}`).join('\n') : '  - S01E01';
-    const md = `---\nid: ${idSlug}\ntitle: ${t}\ncategory: ${cat}\nstatus: riffing\nepisodes:\n${eYaml}\nproposed_by: ${by}\napproved_by: []\n---\n\n# Decision ${nextNum} · ${t}\n\n**Status:** \`riffing\` *(riffing → proposed → locked | alternate)*\n\n## The Choice & Options\n\n${body}\n\n## Continuity Impact & Gaps to Check\n\n- Check downstream episodes affected by this choice.\n\n## Room Notes & Votes\n\n- **${by} (${todayISO()}):** Initial proposal.\n`;
-    document.getElementById('d-fname').textContent = `decisions/${fname}`;
-    document.getElementById('d-preview').textContent = md;
-    return { fname, md };
+    function buildDec() {
+      const t = document.getElementById('d-title').value.trim() || 'New Parody Decision';
+      const cat = document.getElementById('d-cat').value;
+      const by = document.getElementById('d-by').value.trim() || 'Writers Room';
+      const eps = document.getElementById('d-eps').value.trim().split(/[,\s]+/).map(s=>s.toUpperCase()).filter(s=>/^S\d\dE\d\d$/.test(s));
+      const body = document.getElementById('d-choice').value.trim() || 'Describe the choice and competing options here.';
+      const idSlug = `${nextNum}-${slug(t)}`;
+      const fname = `${idSlug}.md`;
+      const eYaml = eps.length ? eps.map(e => `  - ${e}`).join('\n') : '  - S01E01';
+      const md = `---\nid: ${idSlug}\ntitle: ${t}\ncategory: ${cat}\nstatus: riffing\nepisodes:\n${eYaml}\nproposed_by: ${by}\napproved_by: []\n---\n\n# Decision ${nextNum} · ${t}\n\n**Status:** \`riffing\` *(riffing → proposed → locked | alternate)*\n\n## The Choice & Options\n\n${body}\n\n## Continuity Impact & Gaps to Check\n\n- Check downstream episodes affected by this choice.\n\n## Room Notes & Votes\n\n- **${by} (${todayISO()}):** Initial proposal.\n`;
+      document.getElementById('d-fname').textContent = `decisions/${fname}`;
+      document.getElementById('d-preview').textContent = md;
+      return { fname, md };
+    }
+    ['d-title','d-cat','d-by','d-eps','d-choice'].forEach(id => { document.getElementById(id).oninput = buildDec; });
+    buildDec();
+    const saveDecBtn = document.getElementById('d-save-room');
+    if (saveDecBtn) saveDecBtn.onclick = async () => {
+      const title = document.getElementById('d-title').value.trim();
+      const category = document.getElementById('d-cat').value;
+      const episodes = document.getElementById('d-eps').value.trim();
+      const body = document.getElementById('d-choice').value.trim();
+      if (!title || !body) { toast('Add a decision title and choice/options before submitting.'); return; }
+      const out = await submitRoomAction({ action: 'decision.create', title, category, episodes, body }, 'Submitted canon decision.');
+      if (out) state.decComposerOpen = false;
+    };
+    document.getElementById('d-copy').onclick = () => { const { md } = buildDec(); navigator.clipboard?.writeText(md); toast('Copied decision Markdown.'); };
+    document.getElementById('d-dl').onclick = () => { const { fname, md } = buildDec(); downloadText(fname, md); toast(`Downloaded ${fname}`); };
   }
-  ['d-title','d-cat','d-by','d-eps','d-choice'].forEach(id => { document.getElementById(id).oninput = buildDec; });
-  buildDec();
-  document.getElementById('d-copy').onclick = () => { const { md } = buildDec(); navigator.clipboard?.writeText(md); toast('Copied decision Markdown.'); };
-  document.getElementById('d-dl').onclick = () => { const { fname, md } = buildDec(); downloadText(fname, md); toast(`Downloaded ${fname}`); };
+  app.querySelectorAll('form[data-dec-comment]').forEach(form => {
+    form.onsubmit = ev => {
+      ev.preventDefault();
+      submitRoomAction({ action: 'decision.comment', id: form.dataset.decComment, note: form.elements.note.value }, 'Posted decision note.');
+    };
+  });
+  app.querySelectorAll('[data-dec-set]').forEach(btn => {
+    btn.onclick = () => submitRoomAction({ action: 'decision.status', id: btn.dataset.decSet, status: btn.dataset.decVal }, `Decision marked ${btn.dataset.decVal}.`);
+  });
 }
 
 let transcriptLines = [];
@@ -1572,30 +1923,76 @@ function viewScripts() {
         <p>Fountain screenplay drafts rendered in the browser.</p>
       </div>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="#scripts/pilot">Compare Pilot scenes</a>
+        ${canWriteRoom() ? `<button class="btn btn-primary btn-sm" id="toggle-script-composer" type="button">${state.scriptComposerOpen ? 'Close Composer' : '+ Submit Script Draft'}</button>` : ''}
+        <a class="btn ${canWriteRoom() ? '' : 'btn-primary'} btn-sm" href="#scripts/pilot">Compare Pilot scenes</a>
         <a class="btn btn-sm" href="${hosted ? publicBuild : ''}review.html">Fountain reviews</a>
       </div>
     </div>
 
+    ${canWriteRoom() ? `<section class="card composer-panel" id="script-composer" ${state.scriptComposerOpen ? '' : 'hidden'}>
+      <div class="card-head">
+        <h2>Submit a Fountain Script Draft</h2>
+        <button class="btn btn-sm" id="close-script-composer" type="button">Close</button>
+      </div>
+      <div class="field"><label for="sc-title">Script title</label><input id="sc-title" type="text" maxlength="120" placeholder="e.g. S01E02 - The Tenure Review Scene"></div>
+      <div class="field"><label for="sc-content">Fountain script text</label><textarea id="sc-content" maxlength="24000" style="min-height:11rem" placeholder="INT. DEPARTMENT LOUNGE - DAY&#10;&#10;WALTER&#10;Do you know how many adjunct credits I have?"></textarea></div>
+      <button class="btn btn-primary btn-sm" id="sc-submit" type="button">Submit Script Draft</button>
+    </section>` : ''}
+
     <div class="compact-list">
-      ${DATA.scripts.map((sc, i) => `
-        <article class="item-row" id="script-${slug(sc.rel_path)}">
+      ${DATA.scripts.map((sc, i) => {
+        const notes = privateRoom.active ? (privateRoom.scriptNotes[sc.rel_path] || []) : [];
+        return `<article class="item-row" id="script-${slug(sc.rel_path)}">
           <div class="card-head">
             <div style="display:flex;align-items:baseline;gap:0.5rem;flex-wrap:wrap">
               ${sourceControls('script:'+slug(sc.rel_path))}<strong>${esc(sc.title)}</strong> ${noteButton('script:'+escapeId(sc.rel_path),sc.title)}
               <code>${esc(sc.rel_path)}</code>
+              ${sc.author ? `<span class="small">@${esc(sc.author)}</span>` : ''}
             </div>
             ${sc.review_id ? `<a class="btn btn-sm" href="${hosted ? publicBuild : ''}review.html#${esc(sc.review_id)}">Side-by-Side Review</a>` : ''}
           </div>
           <details ${i === 0 ? 'open' : ''}>
-            <summary>Read screenplay</summary>
+            <summary>Read screenplay${notes.length ? ` (${notes.length} note${notes.length===1?'':'s'})` : ''}</summary>
             <div data-script="${escapeId(sc.rel_path)}" style="margin-top:0.5rem">${renderFountain(sc.content)}</div>
+            ${notes.length ? `<div style="margin-top:0.5rem;padding-top:0.4rem;border-top:1px solid var(--border)">
+              ${notes.map(n => `<div class="small"><b>@${esc(n.by)}</b> · ${esc((n.at || '').slice(0, 10))} — ${esc(n.note)}</div>`).join('')}
+            </div>` : ''}
+            ${canWriteRoom() ? `<form data-script-comment="${esc(sc.rel_path)}" style="margin-top:0.5rem;display:flex;gap:0.4rem;flex-wrap:wrap">
+              <input name="note" type="text" maxlength="1200" required placeholder="Add script note..." style="flex:1;min-width:12rem">
+              <button class="btn btn-sm" type="submit">Post Note</button>
+            </form>` : ''}
           </details>
-        </article>
-      `).join('') || '<div class="item-row muted">No scripts yet.</div>'}
+        </article>`;
+      }).join('') || '<div class="item-row muted">No scripts yet.</div>'}
     </div>
     ${renderFooter()}
   `;
+
+  const setScriptComposer = open => {
+    state.scriptComposerOpen = open;
+    const panel = document.getElementById('script-composer');
+    const btn = document.getElementById('toggle-script-composer');
+    if (panel) panel.hidden = !open;
+    if (btn) btn.textContent = open ? 'Close Composer' : '+ Submit Script Draft';
+  };
+  const toggleScBtn = document.getElementById('toggle-script-composer');
+  if (toggleScBtn) toggleScBtn.onclick = () => setScriptComposer(!state.scriptComposerOpen);
+  const closeScBtn = document.getElementById('close-script-composer');
+  if (closeScBtn) closeScBtn.onclick = () => setScriptComposer(false);
+  const submitScBtn = document.getElementById('sc-submit');
+  if (submitScBtn) submitScBtn.onclick = async () => {
+    const title = document.getElementById('sc-title').value.trim();
+    const content = document.getElementById('sc-content').value.trim();
+    if (!title || !content) { toast('Enter a script title and Fountain content.'); return; }
+    const out = await submitRoomAction({ action: 'script.submit', title, content }, 'Submitted script draft.');
+    if (out) state.scriptComposerOpen = false;
+  };
+  app.querySelectorAll('form[data-script-comment]').forEach(form => {
+    form.onsubmit = ev => {
+      ev.preventDefault();
+      submitRoomAction({ action: 'script.comment', rel_path: form.dataset.scriptComment, note: form.elements.note.value }, 'Posted script note.');
+    };
+  });
 }
 
 function route() {

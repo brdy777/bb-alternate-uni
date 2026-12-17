@@ -5,6 +5,7 @@ const liveRoom = ROOM_MODE !== 'static';
 const pilot = epById.get('bb-s01e01');
 const room = {revision:'', editor:false, busy:false, error:'', name:'', focus:'', panel:''};
 const hosted = ROOM_MODE === 'hosted';
+const isPrivate = ROOM_MODE === 'private';
 const hostedURL = 'https://bb-alternate-uni-room.mikale-3406.chatgpt.site/';
 const pagesPilot = !liveRoom && location.origin==='https://brdy777.github.io';
 if (hosted) {
@@ -25,6 +26,16 @@ function hostedControls() {
       : '<details><summary>Reviewer access</summary><input type="password" autocomplete="off" id="room-key" aria-label="Private room code" placeholder="Private room code"> <button type="button" class="btn btn-sm" data-unlock>Unlock review</button></details>'}
     <button class="btn btn-sm" data-refresh>Refresh</button>
     <span class="small"><span id="live-status" role="status">${liveStatus()}</span> · Names and writing are public.</span>`;
+}
+
+function privateControls() {
+  const roleLabel = room.editor ? 'Editor' : (typeof canWriteRoom === 'function' && canWriteRoom()) ? 'Contributor' : 'Reader';
+  const pendingCount = typeof privateRoom !== 'undefined' ? (privateRoom.pendingGitSync || 0) : (room.pending || 0);
+  const syncText = pendingCount ? `${pendingCount} awaiting Git sync` : 'Private room · Synced';
+  return `<strong>@${esc(room.name || privateRoom?.user?.login || '')}</strong>
+    <span class="small">${roleLabel}</span>
+    <button class="btn btn-sm" data-refresh>Refresh</button>
+    <span class="small"><span id="live-status" role="status">${syncText}</span></span>`;
 }
 
 function liveStatus() {
@@ -76,7 +87,7 @@ if (hosted) {
   document.addEventListener('visibilitychange', checkPublished);
 }
 const reviewDrafts = new Map();
-if (liveRoom && !hosted) {
+if (liveRoom && !hosted && !isPrivate) {
   const [path, query] = location.hash.split('?');
   const params = new URLSearchParams(query);
   const key = params.get('editor') || params.get('writer');
@@ -141,7 +152,7 @@ function verifySave(data, result) {
   if (!valid) throw new Error('Save unconfirmed. Refresh and check the review queue before retrying.');
   const label = action === 'incorporate' ? 'Added to the Pilot sheet' :
     action === 'submit' ? 'Submitted for review' : 'Review saved';
-  return `${label}${hosted ? ' in the live room' : ' locally'} · ${row.title} · ${row.status}`;
+  return `${label}${isPrivate ? ' in the private room' : hosted ? ' in the live room' : ' locally'} · ${row.title} · ${row.status}`;
 }
 
 function syncBar() {
@@ -183,17 +194,18 @@ async function checkSync(action='status') {
     if (el) el.innerHTML = syncBar();
   }
 }
-if (liveRoom) setInterval(()=>checkSync(),5000);
+if (liveRoom && !hosted && !isPrivate) setInterval(()=>checkSync(),5000);
 
 function roomBar() {
   const list = pilot.scenes.flatMap(s => s.riffs.map(r => ({s,r})));
   const pending = list.filter(({r}) => ['proposed','discussing','accepted','changes-requested'].includes(r.status));
   const draft = list.filter(({r}) => r.status === 'incorporated');
   const shared = ROOM_MODE === 'shared';
-  const key = liveRoom && !hosted && sessionStorage.getItem('pilotKey');
+  const key = liveRoom && !hosted && !isPrivate && sessionStorage.getItem('pilotKey');
   return `<section class="room-bar">
     <div class="byline">
-    ${pagesPilot ? joinLink()+'<span class="small">Submit, review and incorporate riffs online.</span>' :
+    ${isPrivate ? privateControls() :
+      pagesPilot ? joinLink()+'<span class="small">Submit, review and incorporate riffs online.</span>' :
       hosted ? hostedControls()
       : liveRoom ? `
       ${shared ? room.revision ? `<b>${esc(room.name)}</b><button class="btn btn-sm" data-signout>Sign out</button>`
@@ -226,7 +238,9 @@ function queueItem({r,s}) {
 
 function riffCard(r) {
   const current = r.revisionText || r.idea;
-  const revise = (!hosted || room.editor) && r.status === 'changes-requested' && r.author === room.name;
+  const canInteract = isPrivate ? (typeof canWriteRoom === 'function' && canWriteRoom()) : (!hosted || room.editor);
+  const isOwn = isPrivate ? (r.author || '').toLowerCase() === (room.name || '').toLowerCase() : r.author === room.name;
+  const revise = canInteract && r.status === 'changes-requested' && isOwn;
   const edit = room.editor && r.status !== 'incorporated';
   const accepted = r.status === 'accepted';
   const actions = [['accepted','Accept'],['changes-requested','Request changes'],['saved','Save for later'],
@@ -238,12 +252,12 @@ function riffCard(r) {
       ${sourceHref ? `· <a href="${esc(sourceHref)}">Source</a>` : r.source !== 'contributions/pilot.json' ? `· ${esc(r.source)}` : ''}</div>
     <p>${esc(r.beat || current)}</p>
     ${r.later ? `<p class="small">Later · ${esc(r.later)}</p>` : ''}
-    <details ${room.focus === r.id ? 'open' : ''}><summary>${liveRoom && (!hosted || room.editor) ? 'Review & discussion' : 'History'}</summary>
+    <details ${room.focus === r.id ? 'open' : ''}><summary>${liveRoom && canInteract ? 'Review & discussion' : 'History'}</summary>
       ${sourceControls('riff:'+r.id)}
       ${r.beat || r.revisionText ? `<p>Original · ${esc(r.idea)}</p>` : ''}
       ${(r.history||[]).map(h=>`<p class="small"><b>${esc(h.by)}</b> · ${esc(h.action)} · ${esc(h.at.slice(0,10))}
         ${esc([h.note,h.idea].filter(Boolean).join('\n'))}</p>`).join('')}
-      ${liveRoom && room.revision && (!hosted || room.editor) ? `<div class="review-tools" data-review="${esc(r.id)}">
+      ${liveRoom && room.revision && canInteract ? `<div class="review-tools" data-review="${esc(r.id)}">
         <label>Comment or decision note<textarea name="note" maxlength="1200" placeholder="Required for comments and change requests"></textarea></label>
         <button class="btn btn-sm" data-action="comment">Comment</button>
         ${edit ? actions.filter(([a])=>a!==r.status).map(([a,t])=>`<button class="btn btn-sm ${a==='accepted'?'btn-primary':''}" data-action="${a}">${t}</button>`).join('') : ''}
@@ -277,12 +291,13 @@ async function roomRequest(data) {
   if (data.action !== 'read') room.receipt = '';
   lockRoomControls();
   room.error = '';
-  const key = hosted || room.writerView && !room.sync ? '' : sessionStorage.getItem('pilotKey');
+  const key = isPrivate || hosted || room.writerView && !room.sync ? '' : sessionStorage.getItem('pilotKey');
   try {
     const response = await fetch('/api/pilot',{method:'POST',
-      headers:{'Content-Type':'application/json',...(hosted ? (reviewCode ? {'X-Pilot-Review':reviewCode} : {}) : {Authorization:key?'Bearer '+key:''})},
+      headers:{'Content-Type':'application/json',...(isPrivate ? {} : hosted ? (reviewCode ? {'X-Pilot-Review':reviewCode} : {}) : {Authorization:key?'Bearer '+key:''})},
       body:JSON.stringify({...data,writer:room.writer,writerView:room.writerView,revision:room.revision})});
     if (response.status === 401) {
+      if (isPrivate) { location.reload(); return; }
       room.revision = '';
       room.editor = false;
     }
@@ -295,6 +310,11 @@ async function roomRequest(data) {
     if (data.action !== 'read') room.receipt = verifySave(data, result);
     for (const s of pilot.scenes) s.riffs = result.rows.filter(r=>r.scene===s.id);
     Object.assign(room,{checkFailed:false,pending:result.pending,sync:result.sync,stale:false,revision:result.revision,name:result.name,editor:result.editor});
+    if (isPrivate && typeof privateRoom !== 'undefined') {
+      privateRoom.seq = Number(result.revision) || privateRoom.seq;
+      privateRoom.pendingGitSync = typeof result.pending === 'number' ? result.pending : 0;
+      if (typeof renderUserBar === 'function') renderUserBar();
+    }
     if (data.action !== 'read') {
       if (data.action==='submit') keepDraft(sceneDrafts, data.scene, null);
       if (data.id) keepDraft(reviewDrafts, data.id, null);

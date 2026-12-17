@@ -46,7 +46,7 @@ function placementText(r){
 }
 function manageButton(key,label='Manage'){
   return hosted?`<button type="button" class="btn btn-sm" data-manage="${esc(key)}">${label}</button>`:
-    `<a class="btn btn-sm" href="${hostedURL}${boardHref(key)}">Open live room</a>`;
+    pagesPilot?`<a class="btn btn-sm" href="${hostedURL}${boardHref(key)}">Open live room</a>`:'';
 }
 function boardRow(b,expanded){
   const {key,shown:r,pending,status}=b;

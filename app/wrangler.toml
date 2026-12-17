@@ -1,0 +1,25 @@
+name = "bb-alternate-uni-private-room"
+main = "src/worker.mjs"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "none"
+
+[vars]
+ADMIN_GITHUB_LOGINS = "brdy777"
+GITHUB_REPO = "brdy777/bb-alternate-uni"
+GITHUB_BRANCH = "main"
+
+# Provision with: npx wrangler d1 create bb-alternate-uni-room
+# Then paste the returned database_id below before deploying.
+[[d1_databases]]
+binding = "DB"
+database_name = "bb-alternate-uni-room"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+# Automatic periodic flush of any pending events to the private GitHub repo.
+[triggers]
+crons = ["*/5 * * * *"]

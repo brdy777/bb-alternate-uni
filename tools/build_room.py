@@ -402,7 +402,9 @@ def build_writers_room() -> Path:
     BUILD.mkdir(exist_ok=True)
     data_json = json.dumps(payload, ensure_ascii=False).replace("<", r"\u003c")
     pilot_js = TEMPLATE.with_name("pilot.js").read_text(encoding="utf8")
+    private_js = TEMPLATE.with_name("private_room.js").read_text(encoding="utf8")
     html = TEMPLATE.read_text(encoding="utf-8").replace("/*PILOT_JS*/", pilot_js)
+    html = html.replace("/*PRIVATE_ROOM_JS*/", private_js)
     for ext in ("js", "css"):
         html = html.replace(f"/*COMMUNITY_{ext}*/", TEMPLATE.with_name("community." + ext).read_text(encoding="utf8"))
         html = html.replace(f"/*BOARD_{ext}*/", TEMPLATE.with_name("board." + ext).read_text(encoding="utf8"))

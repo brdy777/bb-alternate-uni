@@ -344,7 +344,11 @@ function annotateSections(){
   }
 }
 async function bootRoom(){
-  if(hosted){
+  if(typeof privateRoom!=='undefined' && privateRoom.active){
+    app.innerHTML='<p class="small" role="status">Opening the Writers’ Room…</p>';
+    bindAdminModal();
+    await loadPrivateRoom(false);
+  }else if(hosted){
     app.innerHTML='<p class="small" role="status">Opening the Writers’ Room…</p>';
     await Promise.all([refreshActivity(),(async()=>{
       try{
@@ -358,7 +362,7 @@ async function bootRoom(){
   }
   window.addEventListener('hashchange',route);
   route();
-  if(liveRoom && (hosted || ROOM_MODE==='local' || sessionStorage.getItem('pilotKey'))) {
+  if(liveRoom && (typeof privateRoom==='undefined' || !privateRoom.active) && (hosted || ROOM_MODE==='local' || sessionStorage.getItem('pilotKey'))) {
     await roomRequest({action:'read'});
     if(hosted && document.getElementById('compare-body')){
       const y=window.scrollY;
