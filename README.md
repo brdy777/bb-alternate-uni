@@ -101,4 +101,6 @@ python tools/ingest_catalog.py
 python tools/review.py
 ```
 
+The optional `build/wiki-media.csv` inventory can enrich the catalog with archive media metadata; the catalog also builds from XML alone. Re-run the importer and catalog builder after replacing the local export. Stale catalog references are hidden until they match the imported snapshot.
+
 Git ignores `wiki/local/`, `media/local/`, and `build/`.

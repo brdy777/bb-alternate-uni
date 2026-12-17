@@ -432,7 +432,7 @@
 </dialog>
 <main class="wrap" id="app"></main>
 
-<dialog id="quick-modal">
+<dialog id="quick-modal" aria-labelledby="modal-title">
   <div class="modal-head">
     <h2 style="margin:0;font-size:1.05rem" id="modal-title">Quick Riff Draft</h2>
     <button class="btn btn-sm" id="modal-close" type="button">Close</button>
@@ -461,6 +461,7 @@
     <button class="btn btn-amber" id="qr-synthesize" type="button">Preview organized notes</button>
     <button class="btn btn-primary" id="qr-copy" type="button">Copy Markdown</button>
     <button class="btn" id="qr-download" type="button">Download .md</button>
+    <button class="btn" id="qr-discard" type="button">Discard draft</button>
   </div>
 </dialog>
 
@@ -677,11 +678,12 @@ function episodeChips(codes) {
 
 function buildSessionMarkdown(writer, topic, epCodes, body) {
   const date = todayISO();
-  const writers = (writer || 'Anonymous Writer').split(',').map(s => s.trim()).filter(Boolean);
-  const eps = (epCodes || '').split(/[,\s]+/).map(s => s.trim().toUpperCase()).filter(s => /^S\d\dE\d\d$/.test(s));
-  const wYaml = writers.map(w => `  - ${w}`).join('\n');
+  const names = (writer || '').split(',').map(s => s.trim()).filter(Boolean);
+  const writers = names.length ? names : ['Anonymous Writer'];
+  const eps = [...new Set((epCodes || '').split(/[,\s]+/).map(s => s.trim().toUpperCase()).filter(s => /^S\d\dE\d\d$/.test(s)))];
+  const wYaml = writers.map(w => `  - ${JSON.stringify(w)}`).join('\n');
   const eYaml = eps.length ? '\n' + eps.map(e => `  - ${e}`).join('\n') : ' []';
-  return `---\ndate: ${date}\ntitle: ${topic || 'Writers Room Riff Session'}\nwriters:\n${wYaml}\nepisodes:${eYaml}\nstatus: raw\n---\n\n# ${date} · ${topic || 'Writers Room Riff Session'}\n\n**Writers in the room:** ${writers.join(', ')}\n**Episodes touched:** ${eps.length ? eps.map(e => '`' + e + '`').join(' · ') : '*(General / Lore)*'}\n\n## Raw Riffs & Ideas\n\n${body || '- *(Drop ideas here!)*'}\n\n## Keepers to Slot Elsewhere\n\n- [ ] Slot episode beats into \`episodes/\`\n- [ ] Update \`lore/\` or \`decisions/\` if needed\n`;
+  return `---\ndate: ${date}\ntitle: ${JSON.stringify(topic || 'Writers Room Riff Session')}\nwriters:\n${wYaml}\nepisodes:${eYaml}\nstatus: raw\n---\n\n# ${date} · ${topic || 'Writers Room Riff Session'}\n\n**Writers in the room:** ${writers.join(', ')}\n**Episodes touched:** ${eps.length ? eps.map(e => '`' + e + '`').join(' · ') : '*(General / Lore)*'}\n\n## Raw Riffs & Ideas\n\n${body || '- *(Drop ideas here!)*'}\n\n## Keepers to Slot Elsewhere\n\n- [ ] Slot episode beats into \`episodes/\`\n- [ ] Update \`lore/\` or \`decisions/\` if needed\n`;
 }
 
 function synthesizeRawSession(raw) {
@@ -694,7 +696,10 @@ function synthesizeRawSession(raw) {
     text = doc.body.textContent;
   }
   text = text.replace(/\r\n/g, '\n').trim();
-  const episodes = Array.from(new Set((text.match(/\bS\d{1,2}E\d{1,2}\b/gi) || []).map(e => e.toUpperCase()))).sort();
+  const seasonLengths = [7, 13, 13, 13, 16];
+  const episodes = [...new Set([...text.matchAll(/\bS(\d{1,2})E(\d{1,2})\b/gi)]
+    .filter(([, s, e]) => Number(e) >= 1 && Number(e) <= seasonLengths[Number(s) - 1])
+    .map(([, s, e]) => 'S' + s.padStart(2, '0') + 'E' + e.padStart(2, '0')))].sort();
   const writers = [];
   text.split('\n').forEach(line => {
     const match = line.match(/^\s*(?:\[[^\]]+\]\s*)?(?:M\]\s*)?(?:<)?([A-Za-z][A-Za-z0-9 ._-]{0,39})\s*(?:>|:)/);
@@ -728,13 +733,35 @@ function synthesizeRawSession(raw) {
   return { topic, episodes: episodes.join(', '), writers, body: lines.join('\n') || '- *(No raw notes provided)*' };
 }
 
+function hasQuickDraft() {
+  return ['qr-topic','qr-episodes','qr-body'].some(id => document.getElementById(id).value.trim());
+}
+
+function resetQuickDraft() {
+  for (const id of ['qr-topic','qr-episodes','qr-body']) document.getElementById(id).value = '';
+}
+
 function openQuickModal(prefill = {}) {
-  document.getElementById('qr-topic').value = prefill.topic || '';
-  document.getElementById('qr-episodes').value = prefill.episodes || '';
-  document.getElementById('qr-body').value = prefill.body || '';
+  if (!hasQuickDraft()) {
+    document.getElementById('qr-topic').value = prefill.topic || '';
+    document.getElementById('qr-episodes').value = prefill.episodes || '';
+    document.getElementById('qr-body').value = prefill.body || '';
+  } else if (Object.keys(prefill).length) {
+    toast('Your existing Quick Riff draft was kept. Discard it to start another.');
+  }
   const saveRoomBtn = document.getElementById('qr-save-room');
   if (saveRoomBtn) saveRoomBtn.hidden = !canWriteRoom();
-  modal.showModal();
+  if (!modal.open) modal.showModal();
+}
+
+async function copyMarkdown(markdown, successMessage) {
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+    await navigator.clipboard.writeText(markdown);
+    toast(successMessage);
+  } catch {
+    toast('Unable to copy. Use Download .md to keep your draft.');
+  }
 }
 
 function downloadText(filename, text) {
@@ -756,6 +783,9 @@ document.getElementById('quick-riff-btn').onclick = () => {
   else openQuickModal();
 };
 document.getElementById('modal-close').onclick = () => modal.close();
+document.getElementById('qr-discard').onclick = () => {
+  if (!hasQuickDraft() || confirm('Discard this unsaved Quick Riff?')) resetQuickDraft();
+};
 document.getElementById('qr-synthesize').onclick = () => {
   const input = document.getElementById('qr-body');
   const result = synthesizeRawSession(input.value);
@@ -772,7 +802,13 @@ document.getElementById('qr-save-room').onclick = async () => {
   const body = document.getElementById('qr-body').value.trim();
   if (!topic || !body) { toast('Add a topic and notes before saving to the room.'); return; }
   const out = await submitRoomAction({ action: 'session.create', title: topic, episodes, body }, 'Saved Quick Riff as a room session.');
-  if (out) modal.close();
+  if (out) {
+    // A late save acknowledgment must not erase work typed during the request.
+    if (['qr-topic','qr-episodes','qr-body'].every((id, i) => document.getElementById(id).value.trim() === [topic, episodes, body][i])) {
+      resetQuickDraft();
+      modal.close();
+    }
+  }
 };
 document.getElementById('qr-copy').onclick = () => {
   const md = buildSessionMarkdown(
@@ -781,8 +817,7 @@ document.getElementById('qr-copy').onclick = () => {
     document.getElementById('qr-episodes').value.trim(),
     document.getElementById('qr-body').value.trim(),
   );
-  navigator.clipboard?.writeText(md);
-  toast('Session Markdown copied to clipboard!');
+  copyMarkdown(md, 'Session Markdown copied to clipboard!');
 };
 document.getElementById('qr-download').onclick = () => {
   const t = document.getElementById('qr-topic').value.trim();
@@ -1721,7 +1756,7 @@ function viewSessions() {
       updatePrev();
       toast('Raw input organized into session Markdown.');
     };
-    document.getElementById('s-copy').onclick = () => { const { md } = updatePrev(); navigator.clipboard?.writeText(md); toast('Copied session Markdown.'); };
+    document.getElementById('s-copy').onclick = () => { const { md } = updatePrev(); copyMarkdown(md, 'Copied session Markdown.'); };
     document.getElementById('s-dl').onclick = () => { const { fname, md } = updatePrev(); downloadText(fname, md); toast(`Downloaded ${fname}`); };
   }
   app.querySelectorAll('[data-session-status]').forEach(sel => {
@@ -1834,7 +1869,7 @@ function viewDecisions() {
       const idSlug = `${nextNum}-${slug(t)}`;
       const fname = `${idSlug}.md`;
       const eYaml = eps.length ? eps.map(e => `  - ${e}`).join('\n') : '  - S01E01';
-      const md = `---\nid: ${idSlug}\ntitle: ${t}\ncategory: ${cat}\nstatus: riffing\nepisodes:\n${eYaml}\nproposed_by: ${by}\napproved_by: []\n---\n\n# Decision ${nextNum} · ${t}\n\n**Status:** \`riffing\` *(riffing → proposed → locked | alternate)*\n\n## The Choice & Options\n\n${body}\n\n## Continuity Impact & Gaps to Check\n\n- Check downstream episodes affected by this choice.\n\n## Room Notes & Votes\n\n- **${by} (${todayISO()}):** Initial proposal.\n`;
+      const md = `---\nid: ${idSlug}\ntitle: ${JSON.stringify(t)}\ncategory: ${JSON.stringify(cat)}\nstatus: riffing\nepisodes:\n${eYaml}\nproposed_by: ${JSON.stringify(by)}\napproved_by: []\n---\n\n# Decision ${nextNum} · ${t}\n\n**Status:** \`riffing\` *(riffing → proposed → locked | alternate)*\n\n## The Choice & Options\n\n${body}\n\n## Continuity Impact & Gaps to Check\n\n- Check downstream episodes affected by this choice.\n\n## Room Notes & Votes\n\n- **${by} (${todayISO()}):** Initial proposal.\n`;
       document.getElementById('d-fname').textContent = `decisions/${fname}`;
       document.getElementById('d-preview').textContent = md;
       return { fname, md };
@@ -1851,7 +1886,7 @@ function viewDecisions() {
       const out = await submitRoomAction({ action: 'decision.create', title, category, episodes, body }, 'Submitted canon decision.');
       if (out) state.decComposerOpen = false;
     };
-    document.getElementById('d-copy').onclick = () => { const { md } = buildDec(); navigator.clipboard?.writeText(md); toast('Copied decision Markdown.'); };
+    document.getElementById('d-copy').onclick = () => { const { md } = buildDec(); copyMarkdown(md, 'Copied decision Markdown.'); };
     document.getElementById('d-dl').onclick = () => { const { fname, md } = buildDec(); downloadText(fname, md); toast(`Downloaded ${fname}`); };
   }
   app.querySelectorAll('form[data-dec-comment]').forEach(form => {
@@ -1889,7 +1924,8 @@ function viewComparison(requested) {
     </div>
     <div id="compare-body">${pilot.scenes.map((scene,i)=>{
       const beats=scene.riffs.filter(r=>r.status==='incorporated');
-      const lines=transcriptLines.filter(l=>l.number>=scene.line && l.number<(pilot.scenes[i+1]?.line??Infinity));
+      const nextLine=pilot.scenes.slice(i+1).find(next=>next.line>scene.line)?.line??Infinity;
+      const lines=transcriptLines.filter(l=>l.number>=scene.line && l.number<nextLine);
       return `<article class="item-row" ${requested && selected!==scene?'hidden':''} id="compare-${scene.id}">
         <div class="card-head"><strong>${esc(scene.act)} · ${esc(scene.title)}</strong>
         <a href="#episode/${pilot.id}/${scene.id}">Write here</a></div>

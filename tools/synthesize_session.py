@@ -14,12 +14,20 @@ from datetime import date
 
 
 ROOT = Path(__file__).resolve().parents[1]
-EPISODE_RE = re.compile(r"\bS\d{1,2}E\d{1,2}\b", re.IGNORECASE)
+EPISODE_RE = re.compile(r"\bS([0-9]{1,2})E([0-9]{1,2})\b", re.IGNORECASE)
+SEASON_LENGTHS = (6, 13, 13, 13, 16)
 WRITER_RE = re.compile(
-    r"(?:^|\n)\s*(?:\[[^\]]+\]\s*)?(?:M\]\s*)?(<)?([A-Za-z][A-Za-z0-9 ._-]{0,39})\s*(?:>|:)"
+    r"^[ \t]*(?:(?:\[\d{1,2}:\d{2}(?:[ \t]+[AP]M)?\]|M\])[ \t]*)?"
+    r"(?:<(?P<bracketed>[A-Za-z][A-Za-z0-9 ._-]{0,39})>"
+    r"|(?P<plain>[A-Za-z][A-Za-z0-9 ._-]{0,39}):)[ \t]*",
+    re.IGNORECASE | re.MULTILINE,
 )
-FRONTMATTER_TITLE_RE = re.compile(r"(?im)^title:\s*[\"']?([^\"'\r\n]+)")
+FRONTMATTER_TITLE_RE = re.compile(r"(?im)^title:[ \t]*(.+)$")
 HEADING_RE = re.compile(r"(?m)^#{1,6}\s+(.+)$")
+BLOCK_TAGS = {"p", "div", "li", "br", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "section"}
+HIDDEN_TAGS = {"script", "style", "template"}
+METADATA_LABELS = {"author", "date", "episode", "episodes", "ideas", "notes", "source",
+                   "status", "title", "topic", "writer", "writers"}
 
 
 class TextExtractor(HTMLParser):
@@ -28,24 +36,35 @@ class TextExtractor(HTMLParser):
         self.parts = []
         self.title = []
         self.in_title = False
+        self.hidden = []
 
     def handle_starttag(self, tag, attrs):
+        if tag in HIDDEN_TAGS:
+            self.hidden.append(tag)
+        if self.hidden:
+            return
         if tag == "title":
             self.in_title = True
+        if tag in BLOCK_TAGS:
+            self.parts.append("\n")
 
     def handle_endtag(self, tag):
+        if self.hidden:
+            if tag == self.hidden[-1]:
+                self.hidden.pop()
+            return
         if tag == "title":
             self.in_title = False
-        if tag in {"p", "div", "li", "br", "tr", "h1", "h2", "h3", "h4"}:
+        if tag in BLOCK_TAGS and tag != "br":
             self.parts.append("\n")
 
     def handle_data(self, data):
-        text = data.strip()
-        if not text:
+        if self.hidden:
             return
         if self.in_title:
-            self.title.append(text)
-        self.parts.append(text)
+            self.title.append(data)
+        else:
+            self.parts.append(data)
 
 
 def read_source(source: str) -> tuple[str, str | None]:
@@ -55,14 +74,15 @@ def read_source(source: str) -> tuple[str, str | None]:
     if parsed.scheme in {"http", "https"}:
         with urlopen(source, timeout=30) as response:
             content = response.read().decode(response.headers.get_content_charset() or "utf-8", "replace")
-        return content, parsed.path.rsplit("/", 1)[-1] or None
+        return content, "public web page"
 
     path = Path(source).expanduser()
     if not path.is_absolute():
         path = (ROOT / path).resolve()
     if not path.is_file():
         raise FileNotFoundError(f"Source does not exist: {path}")
-    return path.read_text(encoding="utf-8"), path.stem
+    with path.open(encoding="utf-8", newline="") as stream:
+        return stream.read(), "local file"
 
 
 def to_plain_text(raw: str) -> tuple[str, str | None]:
@@ -73,13 +93,14 @@ def to_plain_text(raw: str) -> tuple[str, str | None]:
             return json_to_text(value), None
         except json.JSONDecodeError:
             pass
-    if re.search(r"<(?:" + "|".join(("html", "body", "main", "article", "h1", "h2", "p", "div")) + r")\b", stripped, re.I):
+    if re.search(r"<(?:html|body|main|article|section|h[1-6]|p|div)\b[^>]*>", stripped, re.I):
         parser = TextExtractor()
         parser.feed(raw)
-        text = re.sub(r"[ \t]+\n", "\n", "\n".join(parser.parts))
+        parser.close()
+        text = "\n".join(" ".join(line.split()) for line in "".join(parser.parts).splitlines())
         text = re.sub(r"\n{3,}", "\n\n", text).strip()
-        return text, " ".join(parser.title).strip() or None
-    return raw.replace("\r\n", "\n").strip(), None
+        return text, " ".join("".join(parser.title).split()) or None
+    return "\n".join(raw.splitlines()).strip(), None
 
 
 def json_to_text(value, prefix: str = "") -> str:
@@ -105,25 +126,29 @@ def json_to_text(value, prefix: str = "") -> str:
 
 
 def yaml_scalar(value: str) -> str:
-    if not value:
-        return '""'
-    if re.search(r"[:#\[\]{},&*!?|>'\"%@`]", value) or value.strip() != value:
-        return json.dumps(value, ensure_ascii=False)
-    return value
+    return json.dumps(value, ensure_ascii=False)
 
 
 def infer_title(text: str, fallback: str) -> str:
+    match = FRONTMATTER_TITLE_RE.search(text)
+    if match:
+        title = match.group(1).strip()
+        if title.startswith('"') and title.endswith('"'):
+            try:
+                return json.loads(title)
+            except json.JSONDecodeError:
+                pass
+        if len(title) >= 2 and title[0] == title[-1] and title[0] in "'\"":
+            return title[1:-1]
+        if title:
+            return title
     heading = HEADING_RE.search(text)
     if heading:
         title = heading.group(1).strip().strip("# ")
-        if len(title) <= 120:
+        if title and len(title) <= 120:
             return title
-    match = FRONTMATTER_TITLE_RE.search(text)
-    if match:
-        return match.group(1).strip()
     first_line = next((line.strip(" -*#") for line in text.splitlines() if line.strip()), "")
-    first_line = re.sub(r"^\[\d{1,2}:\d{2}(?:\s+[AP]M)?\]\s*", "", first_line, flags=re.I)
-    first_line = re.sub(r"^(?:M\])?([A-Za-z][A-Za-z0-9 ._-]{0,39})\s*:\s*", r"", first_line)
+    first_line = WRITER_RE.sub("", first_line, count=1)
     if first_line and len(first_line) <= 120:
         return first_line
     return fallback or "Imported Writing Session"
@@ -131,15 +156,25 @@ def infer_title(text: str, fallback: str) -> str:
 
 def infer_writers(text: str) -> list[str]:
     writers = []
+    seen = set()
     for match in WRITER_RE.finditer(text):
-        name = match.group(2).strip()
-        if name and name.lower() != "anonymous" and name not in writers:
+        name = (match["bracketed"] or match["plain"]).strip()
+        normalized = name.casefold()
+        if normalized not in seen and normalized not in METADATA_LABELS | {"anonymous", "anonymous writer"}:
             writers.append(name)
+            seen.add(normalized)
     return writers
 
 
+def episode_code(match: re.Match[str]) -> str | None:
+    season, episode = map(int, match.groups())
+    if 1 <= season <= len(SEASON_LENGTHS) and 1 <= episode <= SEASON_LENGTHS[season - 1]:
+        return f"S{season:02}E{episode:02}"
+    return None
+
+
 def infer_episodes(text: str) -> list[str]:
-    return sorted(set(match.upper() for match in EPISODE_RE.findall(text)))
+    return sorted({code for match in EPISODE_RE.finditer(text) if (code := episode_code(match))})
 
 
 def normalize_riffs(text: str) -> str:
@@ -156,6 +191,7 @@ def normalize_riffs(text: str) -> str:
         line = re.sub(r"^\[\d{1,2}:\d{2}(?:\s+[AP]M)?\]\s*", "", line, flags=re.I)
         line = re.sub(r"^\d{1,2}:\d{2}(?:\s+[AP]M)?\s*", "", line, flags=re.I)
         line = re.sub(r"^M\]", "", line)
+        line = re.sub(r"^<([A-Za-z][A-Za-z0-9 ._-]{0,39})>\s*", r"\1: ", line)
         if line.startswith(("---", "```")):
             continue
         if line.startswith("#"):
@@ -180,24 +216,26 @@ def synthesize(
     source_label: str = "",
 ) -> str:
     plain, embedded_title = to_plain_text(text)
-    title = topic.strip() or embedded_title or infer_title(plain, "Imported Writing Session")
+    title = " ".join(topic.split()) or embedded_title or infer_title(plain, "Imported Writing Session")
     detected_writers = infer_writers(plain)
-    writer_list = writers or detected_writers or ["Anonymous Writer"]
-    episode_list = episodes or infer_episodes(plain)
+    writer_list = [" ".join(writer.split()) for writer in writers or [] if writer.strip()]
+    writer_list = writer_list or detected_writers or ["Anonymous Writer"]
+    episode_list = infer_episodes(plain) if episodes is None else parse_csv_episodes(" ".join(episodes))
 
     normalized = normalize_riffs(plain)
     fence = "~" * max(3, 1 + max(map(len, re.findall(r"~+", text)), default=0))
     writer_yaml = "\n".join(f"  - {yaml_scalar(writer)}" for writer in writer_list)
-    episode_yaml = "\n".join(f"  - {episode}" for episode in episode_list) if episode_list else " []"
-    episode_text = " · ".join(f"`{episode}`" for episode in episode_list) if episode_list else "* (General / Lore)*"
-    source_note = f"\n\n## Source Context\n\nSynthesized from: `{source_label}`\n" if source_label else ""
+    episode_yaml = "\n" + "\n".join(f"  - {episode}" for episode in episode_list) if episode_list else " []"
+    episode_text = " · ".join(f"`{episode}`" for episode in episode_list) if episode_list else "*(General / Lore)*"
+    source_label = " ".join(source_label.split())
+    source_note = f"\n\n## Source Context\n\nSynthesized from {source_label}.\n" if source_label else ""
 
     return (
         f"---\n"
         f"date: {date_value}\n"
         f"title: {yaml_scalar(title)}\n"
         f"writers:\n{writer_yaml}\n"
-        f"episodes:{chr(10) + episode_yaml if episode_list else ' []'}\n"
+        f"episodes:{episode_yaml}\n"
         f"status: raw\n"
         f"---\n\n"
         f"# {date_value} · {title}\n\n"
@@ -220,16 +258,18 @@ def synthesize(
 
 def slug(value: str) -> str:
     result = re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
-    return (result[:48] or "riff-session")
+    return result[:48].rstrip("-") or "riff-session"
 
 
 def parse_csv_episodes(value: str) -> list[str]:
-    if not value:
-        return []
-    return sorted(set(
-        episode.upper()
-        for episode in re.findall(r"(?i)S\d{1,2}E\d{1,2}", value.replace(",", " "))
-    ))
+    episodes = set()
+    for raw in value.replace(",", " ").split():
+        match = EPISODE_RE.fullmatch(raw)
+        code = episode_code(match) if match else None
+        if code is None:
+            raise ValueError(f"Invalid Breaking Bad episode code: {raw}")
+        episodes.add(code)
+    return sorted(episodes)
 
 
 def main() -> int:
@@ -239,21 +279,22 @@ def main() -> int:
     parser.add_argument("--writer", action="append", default=[], help="Writer name; repeat as needed")
     parser.add_argument("--episodes", default="", help="Comma-separated episode codes")
     parser.add_argument("--date", default=date.today().isoformat(), help="Session date (YYYY-MM-DD)")
-    parser.add_argument("--output", type=Path, help="Write to this path instead of stdout")
-    parser.add_argument("--write", action="store_true", help="Write a new file in sessions/")
+    destination = parser.add_mutually_exclusive_group()
+    destination.add_argument("--output", type=Path, help="Write to this path instead of stdout")
+    destination.add_argument("--write", action="store_true", help="Write a new file in sessions/")
     args = parser.parse_args()
 
     try:
         args.date = date.fromisoformat(args.date).isoformat()
-        raw, _ = read_source(args.source)
-        source_label = "stdin" if args.source == "-" else "imported notes"
+        episodes = parse_csv_episodes(args.episodes) if args.episodes.strip() else None
+        raw, source_label = read_source(args.source)
         markdown = synthesize(
             raw,
             date_value=args.date,
             topic=args.topic,
             writers=args.writer or None,
-            episodes=parse_csv_episodes(args.episodes) or None,
-            source_label=source_label,
+            episodes=episodes,
+            source_label=source_label or "standard input",
         )
 
         if args.write or args.output:
@@ -262,15 +303,15 @@ def main() -> int:
                 if not output.is_absolute():
                     output = ROOT / output
             else:
-                plain, _ = to_plain_text(raw)
-                title = args.topic or infer_title(plain, "Imported Writing Session")
+                plain, embedded_title = to_plain_text(raw)
+                title = args.topic.strip() or embedded_title or infer_title(plain, "Imported Writing Session")
                 output = ROOT / "sessions" / f"{args.date}-{slug(title)}.md"
             output.parent.mkdir(parents=True, exist_ok=True)
             base = output
             counter = 1
             while True:
                 try:
-                    with output.open("x", encoding="utf-8") as stream:
+                    with output.open("x", encoding="utf-8", newline="") as stream:
                         stream.write(markdown)
                     break
                 except FileExistsError:

@@ -47,10 +47,10 @@ export function isValidGitHubLogin(login) {
 }
 
 export function cleanText(value, label, maxLen, required = true) {
-  const s = value === undefined || value === null ? '' : String(value);
   if (typeof value !== 'string' && value !== undefined && value !== null) {
     throw new RoomError(`Invalid ${label} field.`);
   }
+  const s = value ?? '';
   if (s.length > maxLen) {
     throw new RoomError(`${label} exceeds ${maxLen} characters.`);
   }
@@ -68,17 +68,12 @@ export function cleanText(value, label, maxLen, required = true) {
 }
 
 export function parseEpisodeCodes(raw) {
-  if (Array.isArray(raw)) {
-    return Array.from(new Set(raw.map(x => String(x).trim().toUpperCase()).filter(x => /^S\d\dE\d\d$/.test(x))));
-  }
-  return Array.from(
-    new Set(
-      String(raw || '')
-        .split(/[,\s]+/)
-        .map(x => x.trim().toUpperCase())
-        .filter(x => /^S\d\dE\d\d$/.test(x)),
-    ),
-  );
+  const codes = typeof raw === 'string' ? raw.split(/[,\s]+/) : raw;
+  if (!Array.isArray(codes)) return [];
+  return Array.from(new Set(codes
+    .filter(code => typeof code === 'string')
+    .map(code => code.trim().toUpperCase())
+    .filter(code => /^S\d\dE\d\d$/.test(code))));
 }
 
 export function slugify(text, fallback = 'entry') {
@@ -130,7 +125,7 @@ export function cloneBaseState(base) {
  * Enforces RBAC strictly based on `event.role` and returns `{ scope, target_id, changed_id, normalized_payload }`.
  */
 export function applyEvent(state, event) {
-  const { seq, actor, role, created_at: at } = event;
+  const { seq, actor, role, created_at: at, target_id: persistedTargetId } = event;
   const data = event.payload || {};
   const action = data.action;
 
@@ -370,8 +365,16 @@ export function applyEvent(state, event) {
     if (!DECISION_CATEGORIES.has(category)) throw new RoomError('Invalid decision category.');
     const body = cleanText(data.body, 'choice & options', 8000);
     const episodes = parseEpisodeCodes(data.episodes);
-    const num = String(state.decisions.length + 1).padStart(3, '0');
-    const id = `${num}-${slugify(title, 'decision')}`;
+    // Stored events retain their original ID even as the base decision list changes.
+    let id = persistedTargetId;
+    if (!id) {
+      const maxNumber = state.decisions.reduce((max, decision) => {
+        const prefix = decision.id.match(/^(\d+)-/);
+        return prefix ? Math.max(max, Number(prefix[1])) : max;
+      }, state.decisions.length);
+      const num = String(maxNumber + 1).padStart(3, '0');
+      id = `${num}-${slugify(title, 'decision')}`;
+    }
     const decision = {
       id,
       title,
@@ -432,6 +435,13 @@ export function applyEvent(state, event) {
     if (!CASTING_STATUSES.has(status)) throw new RoomError('Invalid casting status.');
     const picks = cleanText(data.picks, 'picks', 400, false);
     const notes = cleanText(data.notes, 'notes', 600, false);
+    // Historical reviews retain the behavior under which their pitch ID was recorded.
+    const pitchId = persistedTargetId ? data.pitch_id || '' : cleanText(data.pitch_id, 'pitch id', 100, false);
+    const pitch = pitchId ? state.castingPitches.find(p => p.id === pitchId) : undefined;
+    if (!persistedTargetId && pitchId && !pitch) throw new RoomError('Unknown casting pitch.', 404);
+    if (!persistedTargetId && pitch && pitch.character.toLowerCase() !== character.toLowerCase()) {
+      throw new RoomError('Choose a pitch for the character being reviewed.');
+    }
     let row = state.casting.find(c => c.character.toLowerCase() === character.toLowerCase());
     if (!row) {
       row = { character, status, picks: picks || '', notes: notes || '', episode_count: 0 };
@@ -441,15 +451,12 @@ export function applyEvent(state, event) {
       if (picks) row.picks = picks;
       if (notes) row.notes = notes;
     }
-    if (data.pitch_id) {
-      const pitch = state.castingPitches.find(p => p.id === data.pitch_id);
-      if (pitch) pitch.status = 'adopted';
-    }
+    if (pitch) pitch.status = 'adopted';
     return {
       scope: 'casting',
       target_id: row.character,
       changed_id: row.character,
-      payload: { action, character: row.character, status, picks, notes, pitch_id: data.pitch_id || '' },
+      payload: { action, character: row.character, status, picks, notes, pitch_id: pitchId },
     };
   }
 

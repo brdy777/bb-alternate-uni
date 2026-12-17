@@ -11,6 +11,9 @@ import board
 import re
 from collections import Counter
 from writing import STAGES, attach_writing
+from import_wiki import read_import_metadata
+from wiki_index import index_matches
+from ingest_catalog import catalog_episodes
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -48,6 +51,20 @@ def parse_frontmatter(text: str) -> tuple[dict, str]:
     if end is None:
         return {}, text
 
+    def decode_scalar(val: str) -> str:
+        if val.startswith('"') and val.endswith('"'):
+            try:
+                parsed = json.loads(val)
+                if isinstance(parsed, str):
+                    return parsed
+            except json.JSONDecodeError:
+                # Older documents may use YAML-style quoted values.
+                pass
+            return val[1:-1].replace(r'\"', '"')
+        if val.startswith("'") and val.endswith("'"):
+            return val[1:-1].replace("''", "'")
+        return val
+
     meta: dict = {}
     current_list_key: str | None = None
     for raw in lines[1:end]:
@@ -55,7 +72,7 @@ def parse_frontmatter(text: str) -> tuple[dict, str]:
         if not stripped or stripped.startswith("#"):
             continue
         if stripped.startswith("- ") and current_list_key:
-            val = stripped[2:].strip().strip('"').strip("'")
+            val = decode_scalar(stripped[2:].strip())
             meta[current_list_key].append(val)
             continue
         if ":" in raw:
@@ -68,7 +85,7 @@ def parse_frontmatter(text: str) -> tuple[dict, str]:
             else:
                 current_list_key = None
                 if (val.startswith('"') and val.endswith('"')) or (val.startswith("'") and val.endswith("'")):
-                    val = val[1:-1].replace('\\"', '"')
+                    val = decode_scalar(val)
                 elif val.isdigit():
                     val = int(val)
                 meta[key] = val
@@ -82,7 +99,21 @@ def split_sections(body: str, level: int = 2) -> dict[str, str]:
     higher = tuple("#" * n + " " for n in range(1, level))
     sections: dict[str, list[str]] = {}
     current: str | None = None
+    fence: tuple[str, int] | None = None
     for line in body.splitlines():
+        # A Markdown heading inside a fenced code block is source text, not a
+        # section boundary. Preserve the body verbatim while inside a fence.
+        fence_match = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
+        if fence is not None or fence_match:
+            if current is not None:
+                sections[current].append(line)
+            if fence is not None:
+                if (fence_match and fence_match[1][0] == fence[0]
+                        and len(fence_match[1]) >= fence[1] and not fence_match[2].strip()):
+                    fence = None
+            else:
+                fence = (fence_match[1][0], len(fence_match[1]))
+            continue
         if line.startswith(prefix) and not line.startswith(prefix + "#"):
             current = line[len(prefix):].strip()
             sections[current] = []
@@ -366,6 +397,7 @@ def build_writers_room() -> Path:
         p = ROOT / rel
         return p.read_text(encoding="utf-8") if p.is_file() else ""
 
+    wiki_digest = read_import_metadata().get("sha256")
     payload = {
         "references": json.loads((ROOT / "original/reference-index.json").read_bytes()),
         "activity": json.loads((ROOT / "contributions/discussion/events.json").read_bytes()),
@@ -375,8 +407,8 @@ def build_writers_room() -> Path:
         "cast_images": {name: file for name, file in LOCAL_CAST.items()
                         if (ROOT / "media/local/cast" / file).is_file()},
         "local_transcript": (ROOT / "wiki/local/pilot-transcript.html").is_file(),
-        "has_wiki_index": (BUILD / "wiki-index.html").is_file(),
-        "has_catalog": (BUILD / "catalog.html").is_file(),
+        "has_wiki_index": bool(wiki_digest and index_matches(wiki_digest)),
+        "has_catalog": bool(wiki_digest and catalog_episodes(wiki_digest) is not None),
         "stats": {
             "episode_stages": dict(stage_counts),
             "started": sum(e["started"] for e in episodes),

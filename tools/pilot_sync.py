@@ -1,8 +1,10 @@
 """Single-checkout Pilot sync. Only commits recorded by this room can leave main."""
 import json
 import os
+import re
 import subprocess
 import threading
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -12,6 +14,7 @@ from build_room import parse_frontmatter
 TARGET = "https://github.com/brdy777/bb-alternate-uni.git"
 PITCHES = "contributions/pilot.json"
 SHEET = "episodes/s01/s01e01-pilot.md"
+SCENES = "original/scenes/bb-s01e01.json"
 FILES = (PITCHES, SHEET)
 
 
@@ -71,23 +74,31 @@ class PilotSync:
         for options in [[], ["--push"]]:
             if self.git("remote", "get-url", "--all", *options, "origin") != TARGET:
                 raise Hold("Expected brdy777/bb-alternate-uni as the only origin.")
+        self.check_scene_guide()
+
+    def check_scene_guide(self):
+        try:
+            scenes = json.loads((self.root / SCENES).read_bytes())
+        except (OSError, ValueError) as error:
+            raise Hold("Check the Pilot scene guide.") from error
+        if scenes != list(self.room.scenes.values()):
+            raise Hold("The scene guide changed. Restart the room.")
 
     def validate(self):
-        meta, _ = parse_frontmatter((self.root / SHEET).read_text(encoding="utf8"))
+        self.check_scene_guide()
+        sheet = (self.root / SHEET).read_text(encoding="utf8")
+        meta, _ = parse_frontmatter(sheet)
         if meta["id"] != "bb-s01e01" or meta["status"] not in STAGES:
             raise Hold("Check the Pilot episode metadata.")
         continuity = json.loads((self.root / "original/continuity.json").read_bytes())
         episodes = [dict(item, id=key, status="template") for key, item in continuity.items()]
         attach_writing(self.root, episodes)
         scenes = next(ep["scenes"] for ep in episodes if ep["id"] == "bb-s01e01")
-        if [s["id"] for s in scenes] != list(self.room.scenes):
-            raise Hold("The scene guide changed. Restart the room.")
-        sheet = (self.root / SHEET).read_text(encoding="utf8")
-        for scene in scenes:
-            for riff in scene["riffs"]:
-                if riff["status"] == "incorporated" and sheet.count(
-                        f"<!-- pilot-riff {riff['id']} -->") != 1:
-                    raise Hold("Review the incorporated riff markers on the Pilot sheet.")
+        expected = Counter(riff["id"] for scene in scenes for riff in scene["riffs"]
+                           if riff["status"] == "incorporated")
+        markers = Counter(re.findall(r"^<!-- pilot-riff ([a-z0-9-]+) -->$", sheet, re.MULTILINE))
+        if markers != expected:
+            raise Hold("Review the incorporated riff markers on the Pilot sheet.")
 
     def save_queue(self, commits):
         tmp = self.queue.with_suffix(".tmp")

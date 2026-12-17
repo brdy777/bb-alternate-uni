@@ -26,6 +26,7 @@ import {
   clearSessionCookie,
   createSessionCookie,
   getAuthenticatedMember,
+  hasSessionSecret,
   parseAdminLogins,
   parseCookies,
   renderGatePage,
@@ -96,11 +97,9 @@ function summarizeRecent(events) {
   }));
 }
 
-async function buildRoomSnapshot(env, url, member) {
-  const [baseData, events] = await Promise.all([loadBaseData(env, url), loadAllEvents(env)]);
-  const { state, lastSeq } = replayEvents(baseData, events);
+async function roomSnapshot(env, member, state, events, lastSeq) {
   const pendingGitSync = events.filter(e => !e.git_commit_sha).length;
-  const revision = await sha256Hex(`${lastSeq}:${JSON.stringify(state.pilotRiffs.length)}:${events.length}`);
+  const revision = await sha256Hex(JSON.stringify([lastSeq, state]));
   return {
     user: {
       login: member.login,
@@ -119,15 +118,56 @@ async function buildRoomSnapshot(env, url, member) {
   };
 }
 
+async function buildRoomSnapshot(env, url, member) {
+  const [baseData, events] = await Promise.all([loadBaseData(env, url), loadAllEvents(env)]);
+  const { state, lastSeq } = replayEvents(baseData, events);
+  return roomSnapshot(env, member, state, events, lastSeq);
+}
+
 function requireSameOriginJson(req, url) {
   const origin = req.headers.get('Origin');
-  const contentType = req.headers.get('Content-Type') || '';
+  const contentType = req.headers.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase();
   if (origin !== url.origin) {
     throw new RoomError('Cross-origin write rejected. Reload the room.', 403);
   }
-  if (!contentType.toLowerCase().includes('application/json')) {
+  if (contentType !== 'application/json') {
     throw new RoomError('JSON request body required.', 415);
   }
+}
+
+async function readJsonObject(
+  req,
+  url,
+  { maxLength = 36_000, tooLargeStatus = 413, tooLargeMessage = 'Entry is too large.' } = {},
+) {
+  requireSameOriginJson(req, url);
+
+  let text = '';
+  if (req.body) {
+    // Three UTF-8 bytes per UTF-16 code unit is a safe upper bound for valid text.
+    const maxBytes = maxLength * 3;
+    let bytes = 0;
+    const decoder = new TextDecoder();
+    for await (const chunk of req.body) {
+      bytes += chunk.byteLength;
+      if (bytes > maxBytes) throw new RoomError(tooLargeMessage, tooLargeStatus);
+      text += decoder.decode(chunk, { stream: true });
+      if (text.length > maxLength) throw new RoomError(tooLargeMessage, tooLargeStatus);
+    }
+    text += decoder.decode();
+    if (text.length > maxLength) throw new RoomError(tooLargeMessage, tooLargeStatus);
+  }
+
+  let input;
+  try {
+    input = JSON.parse(text);
+  } catch {
+    throw new RoomError('Invalid JSON payload.');
+  }
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new RoomError('Send a JSON object.');
+  }
+  return input;
 }
 
 async function checkRateLimit(env, actor) {
@@ -140,17 +180,24 @@ async function checkRateLimit(env, actor) {
   }
 }
 
+function oauthConfigured(env) {
+  return env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET && hasSessionSecret(env.SESSION_SECRET);
+}
+
+function oauthSetupRequired(headers) {
+  return htmlResponse(
+    renderGatePage({
+      title: "Setup Required · Writers' Room",
+      heading: 'GitHub Sign-In Not Configured Yet',
+      message: 'Configure the GitHub OAuth credentials and a SESSION_SECRET of at least 16 characters.',
+    }),
+    503,
+    headers,
+  );
+}
+
 async function handleOAuthLogin(url, env) {
-  if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET || !env.SESSION_SECRET) {
-    return htmlResponse(
-      renderGatePage({
-        title: "Setup Required · Writers' Room",
-        heading: 'GitHub Sign-In Not Configured Yet',
-        message: 'Set GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, and SESSION_SECRET in Cloudflare Worker secrets.',
-      }),
-      503,
-    );
-  }
+  if (!oauthConfigured(env)) return oauthSetupRequired();
   const bytes = new Uint8Array(18);
   crypto.getRandomValues(bytes);
   const state = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
@@ -177,6 +224,8 @@ async function handleOAuthCallback(req, url, env, fetchImpl = fetch) {
   const cookies = parseCookies(req.headers.get('Cookie'));
   const secure = url.protocol === 'https:';
   const clearState = buildCookie(STATE_COOKIE, '', { maxAge: 0, secure });
+  const clearStateHeaders = { 'Set-Cookie': clearState };
+  if (!oauthConfigured(env)) return oauthSetupRequired(clearStateHeaders);
 
   if (!code || !state || !cookies[STATE_COOKIE] || cookies[STATE_COOKIE] !== state) {
     return htmlResponse(
@@ -188,73 +237,86 @@ async function handleOAuthCallback(req, url, env, fetchImpl = fetch) {
         actionLabel: 'Sign in with GitHub',
       }),
       400,
-      { 'Set-Cookie': clearState },
+      clearStateHeaders,
     );
   }
 
-  const tokenRes = await fetchImpl('https://github.com/login/oauth/access_token', {
-    method: 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      client_id: env.GITHUB_CLIENT_ID,
-      client_secret: env.GITHUB_CLIENT_SECRET,
-      code,
-      redirect_uri: `${url.origin}/auth/callback`,
+  const signInFailed = (heading, message, status) => htmlResponse(
+    renderGatePage({
+      title: "Sign-In Failed · Writers' Room",
+      heading,
+      message,
+      actionHref: '/auth/login',
+      actionLabel: 'Try again',
     }),
-  });
-  const tokenData = await tokenRes.json();
-  if (!tokenRes.ok || !tokenData.access_token) {
-    return htmlResponse(
-      renderGatePage({
-        title: "Sign-In Failed · Writers' Room",
-        heading: 'Could not verify GitHub login',
-        message: 'GitHub did not issue an access token. Please try again.',
-        actionHref: '/auth/login',
-        actionLabel: 'Try again',
+    status,
+    clearStateHeaders,
+  );
+
+  let ghUser;
+  try {
+    const tokenRes = await fetchImpl('https://github.com/login/oauth/access_token', {
+      method: 'POST',
+      redirect: 'error',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        client_id: env.GITHUB_CLIENT_ID,
+        client_secret: env.GITHUB_CLIENT_SECRET,
+        code,
+        redirect_uri: `${url.origin}/auth/callback`,
       }),
-      401,
-      { 'Set-Cookie': clearState },
+    });
+    const tokenData = tokenRes.ok ? await tokenRes.json() : null;
+    if (typeof tokenData?.access_token !== 'string' || !tokenData.access_token) {
+      return signInFailed('Could not verify GitHub login', 'GitHub did not issue an access token. Please try again.', 401);
+    }
+
+    const userRes = await fetchImpl('https://api.github.com/user', {
+      redirect: 'error',
+      headers: {
+        Authorization: `Bearer ${tokenData.access_token}`,
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'bb-alternate-uni-private-room/1.0',
+      },
+    });
+    ghUser = userRes.ok ? await userRes.json() : null;
+    if (typeof ghUser?.login !== 'string' || !isValidGitHubLogin(ghUser.login)) {
+      return signInFailed('Could not load GitHub profile', 'Please retry signing in with GitHub.', 502);
+    }
+  } catch {
+    return signInFailed('GitHub sign-in unavailable', 'Please retry signing in with GitHub.', 502);
+  }
+
+  let member;
+  try {
+    member = await resolveMember(env, ghUser.login);
+  } catch {
+    return signInFailed(
+      'Writers’ Room sign-in unavailable',
+      'The room could not verify your invitation. Please try again.',
+      503,
     );
   }
 
-  const userRes = await fetchImpl('https://api.github.com/user', {
-    headers: {
-      Authorization: `Bearer ${tokenData.access_token}`,
-      Accept: 'application/vnd.github+json',
-      'User-Agent': 'bb-alternate-uni-private-room/1.0',
-    },
-  });
-  if (!userRes.ok) {
-    return htmlResponse(
-      renderGatePage({
-        title: "Sign-In Failed · Writers' Room",
-        heading: 'Could not load GitHub profile',
-        message: 'Please retry signing in with GitHub.',
-        actionHref: '/auth/login',
-        actionLabel: 'Try again',
-      }),
-      401,
-      { 'Set-Cookie': clearState },
-    );
-  }
-
-  const ghUser = await userRes.json();
-  const member = await resolveMember(env, ghUser.login);
   if (!member) {
     return htmlResponse(
       renderGatePage({
         title: "Private Room · Access Required",
         heading: 'Access not granted',
-        message: `Your GitHub account (@${ghUser.login || 'unknown'}) is not on the private Writers' Room invite list yet. Ask the room admin to add your GitHub username.`,
+        message: `Your GitHub account (@${ghUser.login}) is not on the private Writers' Room invite list yet. Ask the room admin to add your GitHub username.`,
         secondary: '<a href="/auth/logout">Sign out</a>',
       }),
       403,
-      { 'Set-Cookie': clearState },
+      clearStateHeaders,
     );
   }
 
   const sessionCookie = await createSessionCookie(
-    { login: member.login, name: ghUser.name || member.display_name || member.login, avatar: ghUser.avatar_url || '' },
+    {
+      login: member.login,
+      name: (typeof ghUser.name === 'string' && ghUser.name) || member.display_name || member.login,
+      avatar: typeof ghUser.avatar_url === 'string' ? ghUser.avatar_url : '',
+    },
     env,
     secure,
   );
@@ -265,47 +327,49 @@ async function handleOAuthCallback(req, url, env, fetchImpl = fetch) {
   return new Response(null, { status: 302, headers });
 }
 
-async function handleRoomAction(req, url, env, ctx, member, rawInput) {
-  requireSameOriginJson(req, url);
-  const text = rawInput !== undefined ? rawInput : await req.text();
-  if (text.length > 36_000) throw new RoomError('Entry is too large.', 413);
-  let input;
-  try {
-    input = JSON.parse(text);
-  } catch {
-    throw new RoomError('Invalid JSON payload.');
+async function saveRoomAction(url, env, ctx, member, input, fetchImpl) {
+  const { expected_seq: expectedSeq } = input;
+  if (expectedSeq !== undefined && (!Number.isSafeInteger(expectedSeq) || expectedSeq < 0)) {
+    throw new RoomError('Send a valid room revision.');
   }
 
   await checkRateLimit(env, member.login);
   const [baseData, events] = await Promise.all([loadBaseData(env, url), loadAllEvents(env)]);
   const { state, lastSeq } = replayEvents(baseData, events);
 
-  if (typeof input.expected_seq === 'number' && input.expected_seq !== lastSeq) {
+  if (expectedSeq !== undefined && expectedSeq !== lastSeq) {
     throw new RoomError('New writing arrived in the room. Refresh to review the latest state before saving.', 409);
   }
 
-  const now = new Date().toISOString();
-  const nextSeq = lastSeq + 1;
-  const applied = applyEvent(state, {
-    seq: nextSeq,
+  const event = {
+    seq: lastSeq + 1,
     actor: member.login,
     role: member.role,
-    created_at: now,
+    created_at: new Date().toISOString(),
     payload: input,
+    git_commit_sha: null,
+  };
+  const applied = applyEvent(state, event);
+  Object.assign(event, {
+    scope: applied.scope,
+    target_id: applied.target_id,
+    action: applied.payload.action,
+    payload: applied.payload,
   });
 
   const insert = await env.DB.prepare(
-    'INSERT INTO events (seq, scope, target_id, action, actor, role, created_at, payload_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    `INSERT INTO events (seq, scope, target_id, action, actor, role, created_at, payload_json)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(seq) DO NOTHING`,
   )
     .bind(
-      nextSeq,
-      applied.scope,
-      applied.target_id,
-      applied.payload.action,
-      member.login,
-      member.role,
-      now,
-      JSON.stringify(applied.payload),
+      event.seq,
+      event.scope,
+      event.target_id,
+      event.action,
+      event.actor,
+      event.role,
+      event.created_at,
+      JSON.stringify(event.payload),
     )
     .run();
 
@@ -314,23 +378,20 @@ async function handleRoomAction(req, url, env, ctx, member, rawInput) {
   }
 
   if (env.GITHUB_SYNC_TOKEN && ctx && typeof ctx.waitUntil === 'function') {
-    ctx.waitUntil(syncEventsToGitHub(env).catch(() => {}));
+    ctx.waitUntil(syncEventsToGitHub(env, fetchImpl).catch(() => {}));
   }
 
-  const snapshot = await buildRoomSnapshot(env, url, member);
-  return json({ ...snapshot, changed_id: applied.changed_id });
+  const snapshot = await roomSnapshot(env, member, state, [...events, event], event.seq);
+  return { ...snapshot, changed_id: applied.changed_id };
 }
 
-async function handlePilotCompat(req, url, env, ctx, member) {
-  requireSameOriginJson(req, url);
-  const text = await req.text();
-  if (text.length > 32_000) throw new RoomError('Shorten your entry.', 400);
-  let input;
-  try {
-    input = JSON.parse(text);
-  } catch {
-    throw new RoomError('Invalid JSON payload.');
-  }
+async function handlePilotCompat(req, url, env, ctx, member, fetchImpl) {
+  const input = await readJsonObject(req, url, {
+    maxLength: 32_000,
+    tooLargeStatus: 400,
+    tooLargeMessage: 'Shorten your entry.',
+  });
+  if (typeof input.action !== 'string' || !input.action) throw new RoomError('Choose an action.');
 
   if (input.action === 'read' || input.action === 'status') {
     const snap = await buildRoomSnapshot(env, url, member);
@@ -344,14 +405,14 @@ async function handlePilotCompat(req, url, env, ctx, member) {
     });
   }
 
+  const revision = input.revision;
+  const expectedSeq = typeof revision === 'string' && /^\d+$/.test(revision) ? Number(revision) : revision;
   const mapped = {
     ...input,
     action: `pilot.${input.action}`,
-    expected_seq: input.revision !== undefined && input.revision !== '' ? Number(input.revision) : undefined,
+    expected_seq: expectedSeq === '' ? undefined : expectedSeq,
   };
-  const res = await handleRoomAction(req, url, env, ctx, member, JSON.stringify(mapped));
-  if (!res.ok) return res;
-  const snap = await res.json();
+  const snap = await saveRoomAction(url, env, ctx, member, mapped, fetchImpl);
   return json({
     rows: snap.state.pilotRiffs,
     name: member.login,
@@ -363,7 +424,7 @@ async function handlePilotCompat(req, url, env, ctx, member) {
   });
 }
 
-async function handleAdminRoutes(req, url, env, member) {
+async function handleAdminRoutes(req, url, env, member, fetchImpl) {
   if (member.role !== 'admin') {
     return json({ error: 'Admin access required.' }, 403);
   }
@@ -397,10 +458,9 @@ async function handleAdminRoutes(req, url, env, member) {
   }
 
   if (url.pathname === '/api/admin/members' && req.method === 'POST') {
-    requireSameOriginJson(req, url);
-    const body = await req.json();
-    const login = normalizeLogin(body.github_login);
-    const role = String(body.role || '').trim().toLowerCase();
+    const body = await readJsonObject(req, url);
+    const login = normalizeLogin(cleanText(body.github_login, 'GitHub username', 80));
+    const role = cleanText(body.role, 'role', 24).toLowerCase();
     const displayName = cleanText(body.display_name || login, 'display name', 80, false) || login;
     if (!isValidGitHubLogin(login)) throw new RoomError('Enter a valid GitHub username.');
     if (!ROLES.has(role)) throw new RoomError('Choose a valid role: admin, editor, contributor, or reader.');
@@ -422,8 +482,13 @@ async function handleAdminRoutes(req, url, env, member) {
     if (req.headers.get('Origin') !== url.origin) {
       throw new RoomError('Cross-origin request rejected.', 403);
     }
-    const target = normalizeLogin(decodeURIComponent(url.pathname.slice('/api/admin/members/'.length)));
-    if (!target) throw new RoomError('Specify a GitHub username.');
+    let target;
+    try {
+      target = normalizeLogin(decodeURIComponent(url.pathname.slice('/api/admin/members/'.length)));
+    } catch {
+      throw new RoomError('Enter a valid GitHub username.');
+    }
+    if (!isValidGitHubLogin(target)) throw new RoomError('Enter a valid GitHub username.');
     if (parseAdminLogins(env).has(target)) {
       throw new RoomError('Cannot revoke a bootstrapped room owner.', 400);
     }
@@ -436,7 +501,7 @@ async function handleAdminRoutes(req, url, env, member) {
 
   if (url.pathname === '/api/admin/sync' && req.method === 'POST') {
     requireSameOriginJson(req, url);
-    const result = await syncEventsToGitHub(env);
+    const result = await syncEventsToGitHub(env, fetchImpl);
     return json(result);
   }
 
@@ -498,13 +563,14 @@ export function createWorker(fetchImpl = fetch) {
           return json(await buildRoomSnapshot(env, url, member));
         }
         if (url.pathname === '/api/room/action' && req.method === 'POST') {
-          return await handleRoomAction(req, url, env, ctx, member);
+          const input = await readJsonObject(req, url);
+          return json(await saveRoomAction(url, env, ctx, member, input, fetchImpl));
         }
         if (url.pathname === '/api/pilot' && req.method === 'POST') {
-          return await handlePilotCompat(req, url, env, ctx, member);
+          return await handlePilotCompat(req, url, env, ctx, member, fetchImpl);
         }
         if (url.pathname.startsWith('/api/admin/')) {
-          return await handleAdminRoutes(req, url, env, member);
+          return await handleAdminRoutes(req, url, env, member, fetchImpl);
         }
 
         // ---- Authenticated Private UI Assets ----

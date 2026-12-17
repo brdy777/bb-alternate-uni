@@ -38,7 +38,6 @@ cd app
 npx wrangler secret put GITHUB_CLIENT_ID
 npx wrangler secret put GITHUB_CLIENT_SECRET
 npx wrangler secret put SESSION_SECRET      # any random 32+ char secret
-npx wrangler secret put GITHUB_SYNC_TOKEN   # fine-grained PAT with Contents: Read & Write on brdy777/bb-alternate-uni
 ```
 
 ## 4. Build assets and deploy
@@ -48,10 +47,17 @@ cd app
 npm run deploy
 ```
 
-## 5. Verify & flip the repository private
+## 5. Verify the access gate and prepare private storage
 
 1. Open your deployed Worker URL in an incognito window — verify it shows only the **Sign in with GitHub** gate (no episode/lore content).
 2. Sign in as `@brdy777` — verify you land directly in the compact Writers' Room with your **admin** badge and the **Access** button in the topbar.
-3. Once verified:
-   - Go to GitHub → `brdy777/bb-alternate-uni` → **Settings → Danger Zone → Change repository visibility → Make private**.
-   - Disable public GitHub Pages (**Settings → Pages**) and unpublish the temporary `bb-alternate-uni-room.mikale-3406.chatgpt.site` worker.
+3. **Before inviting writers or enabling Git sync**, decide whether to run the public Pilot and private room separately or migrate the whole project. The destination repository must be private. For a separate private repository, set `GITHUB_REPO` and `GITHUB_BRANCH` in `app/wrangler.toml` and run `npm run deploy` again before setting the sync secret. To migrate the existing repository, go to **Settings → Danger Zone → Change repository visibility → Make private**, disable public GitHub Pages (**Settings → Pages**), stop the public import workflow, and unpublish the temporary hosted Pilot site. These changes are a separate maintainer decision, not an automatic part of deployment.
+4. Verify the sync destination is private, then configure a fine-grained token with Contents: Read & Write access to that destination:
+
+   ```sh
+   cd app
+   npx wrangler secret put GITHUB_SYNC_TOKEN
+   ```
+
+   The private Worker refuses to export events to a public or unverifiable repository. While sync is disabled or unavailable, events remain pending in D1. Keep the database backed up and inspect pending sync in the Access drawer; a Git commit alone does not guarantee a fresh UI deployment.
+5. Verify a test contributor can pitch, cannot make editor decisions, and loses access after revocation. Confirm the saved test event appears in the private repository, not the public Pilot feed.

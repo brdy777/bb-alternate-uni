@@ -8,6 +8,7 @@ from urllib.parse import quote
 
 from build_room import build_writers_room, detect_repo_url
 from import_wiki import read_review_evidence
+from ingest_catalog import catalog_episodes
 from wiki_index import build_index
 
 
@@ -18,7 +19,10 @@ REPO_URL, REPO_BRANCH = detect_repo_url()
 
 
 def read_json(path):
-    return json.loads(path.read_text(encoding="utf-8"))
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (ValueError, OSError) as error:
+        raise ValueError(f"Could not read {path}: {error}") from error
 
 
 def index(records, label):
@@ -44,14 +48,17 @@ def local_link(path, label):
     return link(label, quote(Path(os.path.relpath(path, OUTPUT.parent)).as_posix()))
 
 
-def build_continuity():
+def build_continuity(catalog_ids=()):
     guide = read_json(ROOT / "original" / "continuity.json")
-    catalog = (OUTPUT.parent / "catalog.html").is_file()
     previous = {key: [] for key in guide}
     for key, entry in guide.items():
         for later in entry["follow_up"]:
+            if later not in guide:
+                raise ValueError(f"Unknown continuity follow-up for {key}: {later}")
             if later <= key:
                 raise ValueError(f"Expected a later installment for {key}: {later}")
+            if key in previous[later]:
+                raise ValueError(f"Duplicate continuity follow-up for {key}: {later}")
             previous[later].append(key)
 
     def jump(key):
@@ -60,7 +67,7 @@ def build_continuity():
     sections = []
     for key, entry in guide.items():
         links = [link("Wiki evidence", f'https://breakingbad.fandom.com/wiki/Special:PermanentLink/{entry["revision_id"]}')]
-        if catalog:
+        if key in catalog_ids:
             links.append(link("Episode and beats", "catalog.html#" + key))
         links.append(link("Episode sheet in Writers' Room", "index.html#episode/" + key))
         for label, related in (("Earlier setups", previous[key]), ("Follow through", entry["follow_up"])):
@@ -101,7 +108,11 @@ def render_review(path, review, original, photos, wiki_evidence):
     anchor = original["anchors"][review["original"]]
     installment = original["installments"][anchor["installment"]]
     work = original["works"][installment["work"]]
-    script_path = (ROOT / "parody" / "scripts" / review["script"]).resolve()
+    scripts = (ROOT / "parody" / "scripts").resolve()
+    reference = Path(review["script"])
+    script_path = (scripts / reference).resolve()
+    if reference.is_absolute() or not script_path.is_relative_to(scripts) or script_path.suffix != ".fountain":
+        raise ValueError(f"Invalid Fountain script reference in {path}: {reference}")
     script_link = local_link(script_path, "Open script file")
     script = escape(script_path.read_text(encoding="utf-8"))
 
@@ -109,7 +120,8 @@ def render_review(path, review, original, photos, wiki_evidence):
     wiki_source = ""
     if episode:
         revision_link = link(f'Wiki revision {episode["revision_id"]}', episode["permalink"])
-        wiki_source = f'<p>Local wiki export · {revision_link} · {escape(episode["revised_at"][:10])}</p>'
+        wiki_source = (f'<p>Breaking Bad Wiki contributors · Local export · {revision_link} · '
+                       f'{escape(episode["revised_at"][:10])}</p>')
 
     cast_items = []
     for credit in original["credits"]:
@@ -205,18 +217,19 @@ def main():
         render_review(item["path"], item, original, photos, wiki_evidence) for item in reviews.values()
     )
     wiki_status = ""
+    catalog_ids = set()
     if wiki_metadata:
         directory = build_index()
         directory_link = local_link(directory, "Search episodes and cast")
         catalog = OUTPUT.parent / "catalog.html"
-        if catalog.is_file():
+        if catalog.is_file() and (catalog_ids := catalog_episodes(wiki_metadata["sha256"])) is not None:
             directory_link += " · " + local_link(catalog, "Explore the writers’ catalog")
         scope = "Selected pages" if wiki_metadata["scope"] == "selected-pages" else "Bulk snapshot"
         report = OUTPUT.parent / "wiki-coverage.md"
         coverage_link = f' · {local_link(report, "Coverage report")}' if report.is_file() else ""
         wiki_status = f'<p>Local wiki export · {scope} · {len(wiki_evidence)} curated episodes matched{coverage_link} · {directory_link}</p>'
     OUTPUT.parent.mkdir(exist_ok=True)
-    continuity = local_link(build_continuity(), "Continuity guide")
+    continuity = local_link(build_continuity(catalog_ids or ()), "Continuity guide")
     hub = local_link(build_writers_room(), "Writers' Room Hub")
     OUTPUT.write_text(f"""<!doctype html>
 <html lang="en">

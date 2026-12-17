@@ -6,26 +6,27 @@ from collections import Counter
 from contextlib import closing
 from html import escape
 
-from import_wiki import DATABASE, ROOT, credit_pairs
+from import_wiki import COMMENT, DATABASE, ROOT, credit_pairs, matches_snapshot, snapshot_meta
 
 
 INDEX = ROOT / "build" / "wiki-index.html"
 SHOWS = {"2": "Breaking Bad", "3": "Better Call Saul"}
-EPISODE = re.compile(r"{{Infobox Episode([23])\b", re.I)
-SEASON = re.compile(r"^\|\s*season\s*=\s*(\d+)", re.I | re.M)
-NUMBER = re.compile(r"^\|\s*episode\s*=\s*(\d+)", re.I | re.M)
+EPISODE = re.compile(r"{{[ \t]*Infobox[ _]Episode([23])\b", re.I)
+SEASON = re.compile(r"^[ \t]*\|[ \t]*season[ \t]*=[ \t]*([0-9]+)\b", re.I | re.M)
+NUMBER = re.compile(r"^[ \t]*\|[ \t]*episode[ \t]*=[ \t]*([0-9]+)\b", re.I | re.M)
 
 
 def episode_label(title, text):
     if title == "El Camino: A Breaking Bad Movie":
         return "El Camino"
+    text = COMMENT.sub("", text)
     template = EPISODE.search(text)
     if not template:
         return None
     season = SEASON.search(text)
     episode = NUMBER.search(text)
     show = SHOWS[template[1]]
-    if not season or not episode:
+    if not season or not episode or min(int(season[1]), int(episode[1])) < 1:
         return f"{show} · Check episode number"
     return f"{show} · S{int(season[1]):02}E{int(episode[1]):02}"
 
@@ -35,6 +36,7 @@ def build_index():
         return None
     episodes = []
     with closing(sqlite3.connect(f"{DATABASE.as_uri()}?mode=ro", uri=True)) as db:
+        digest = db.execute("SELECT value FROM metadata WHERE key='sha256'").fetchone()[0]
         rows = db.execute("""
             SELECT title, revision_id, wikitext FROM pages
             WHERE namespace = 0 AND redirect IS NULL AND wikitext IS NOT NULL
@@ -59,6 +61,7 @@ def build_index():
     INDEX.write_text(f"""<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
+{snapshot_meta(escape(digest))}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Episode and cast index</title>
 <style>
@@ -75,7 +78,8 @@ ul {{ columns: 19rem; }}
 <a href="review.html">Scene reviews</a>
 <h1>Episode and cast index</h1>
 <p>{escape(summary)}</p>
-<p>Counts reflect actor and role pairs parsed from wiki credits. Verify unusual entries against the linked revision.</p>
+<p>Actor and role pairs come from the Breaking Bad Wiki contributors’ Credits sections.
+Verify unusual entries against the linked revision.</p>
 <label>Find a title, episode number, actor or character
 <input type="search" placeholder="Try Dean Norris or S05E09"></label>
 <p aria-live="polite" id="count">{len(episodes)} entries</p>
@@ -103,3 +107,7 @@ showRevision();
 </html>""", encoding="utf-8")
     print(f"Indexed {len(episodes)} installments and {sum(len(row[3]) for row in episodes)} cast pairs.")
     return INDEX
+
+
+def index_matches(digest):
+    return matches_snapshot(INDEX, digest)

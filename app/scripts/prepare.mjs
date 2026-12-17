@@ -5,7 +5,8 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { Script } from 'node:vm';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -38,11 +39,17 @@ execFileSync(py, [resolve(repoRoot, 'tools/review.py')], { cwd: repoRoot, stdio:
 mkdirSync(outDir, { recursive: true });
 for (const page of ['index.html', 'review.html', 'continuity.html']) {
   const src = resolve(buildDir, page);
-  if (existsSync(src)) copyFileSync(src, resolve(outDir, page));
+  copyFileSync(src, resolve(outDir, page));
 }
 
 // Extract the built DATA payload into a compact base-room.json for the Worker reducer
 const indexHtml = readFileSync(resolve(buildDir, 'index.html'), 'utf8');
+// Catch syntax errors introduced when the HTML template and its scripts are joined.
+// This compiles the generated code without running it or requiring a browser.
+const scripts = [...indexHtml.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
+if (scripts.length !== 1) throw new Error('Expected one inline Writers\' Room script.');
+new Script(scripts[0][1], { filename: 'build/index.html (inline script)' });
+
 const marker = 'const DATA = ';
 const start = indexHtml.indexOf(marker);
 if (start === -1) throw new Error('Could not find DATA payload in build/index.html');
@@ -51,7 +58,10 @@ const rawLine = indexHtml.slice(start + marker.length, nl === -1 ? undefined : n
 const data = JSON.parse(rawLine);
 
 const pilot = data.episodes.find(e => e.id === 'bb-s01e01');
-const pilotScenes = (pilot?.scenes || []).map(s => ({ id: s.id, act: s.act, title: s.title }));
+if (!pilot || !Array.isArray(pilot.scenes) || pilot.scenes.length === 0) {
+  throw new Error('The generated room is missing the Pilot scene guide.');
+}
+const pilotScenes = pilot.scenes.map(s => ({ id: s.id, act: s.act, title: s.title }));
 const pilotRiffs = JSON.parse(readFileSync(resolve(repoRoot, 'contributions/pilot.json'), 'utf8'));
 const baseRoom = {
   pilotScenes,
