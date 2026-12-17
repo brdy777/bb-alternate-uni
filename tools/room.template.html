@@ -72,26 +72,34 @@
   .btn-sm { padding: 0.24rem 0.54rem; font-size: 0.78rem; }
 
   /* Layout */
-  .wrap { max-width: 82rem; margin: 0 auto; padding: 0.85rem clamp(0.75rem, 2.5vw, 1.5rem) 2.4rem; }
+  .wrap { width: 100%; padding: .65rem clamp(.7rem, 1.4vw, 1.4rem) 1.25rem; }
   .page-head {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
     gap: 0.45rem 1rem; margin-bottom: 0.65rem;
   }
   .page-head h1 { margin: 0; font-size: 1.25rem; line-height: 1.2; }
   .page-head p { margin: 0.12rem 0 0; color: var(--muted); font-size: 0.84rem; }
-  .hero {
-    background: linear-gradient(135deg, #1a281e, #151c17 65%);
-    border: 1px solid var(--border-strong); border-radius: var(--radius);
-    padding: 0.75rem 1rem; margin-bottom: 0.75rem;
-    display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; justify-content: space-between;
+  .history-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.15rem .5rem;
+    padding:.42rem 0; align-items:start; border-top:1px solid var(--border); }
+  .history-row > a { font-weight:600; font-size:.88rem; overflow-wrap:anywhere; }
+  .history-row .small { grid-column:1/-1; }
+  .history-row .badge { white-space:nowrap; }
+  .history-panel > summary { display:flex; gap:.55rem; align-items:center; font-weight:650; cursor:pointer; }
+  .history-panel > summary::before { content:'+'; color:var(--accent); }
+  .history-panel[open] > summary::before { content:'−'; }
+  .history-panel > summary a { margin-left:auto; }
+  .session-log .item-row:nth-child(even) { background:var(--surface-2); }
+  .session-log .item-row + .item-row { border-top:1px solid var(--border-strong); }
+  .item-row { scroll-margin-top:8rem; }
+  @media(min-width:1100px) {
+    .season-block .ep-tiles { display:grid; grid-template-columns:repeat(16,minmax(0,1fr)); }
+    .ep-tiles .ep-tile { width:100%; justify-content:center; }
   }
-  .hero h1 { margin: 0; font-size: 1.25rem; line-height: 1.2; }
-  .hero p { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.85rem; max-width: 44rem; }
   .hero-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
 
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.45rem; margin-bottom: 0.75rem; }
-  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.48rem 0.68rem; }
-  .stat-val { font-size: 1.18rem; font-weight: 700; line-height: 1.15; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: .35rem .55rem; display:flex; align-items:center; gap:.5rem; }
+  .stat-val { white-space:nowrap; font-size: 1rem; font-weight: 700; line-height: 1.15; }
   .stat-lbl { font-size: 0.75rem; color: var(--muted); margin-top: 0.12rem; }
 
   .progress-bar {
@@ -304,7 +312,7 @@
   .review-tools .btn { margin: .15rem; }
   /* Pilot reader */
   body.reading .topbar { position: static; padding-block: .55rem; font-size: .88rem; }
-  body.reading .wrap { max-width: 94rem; padding-top: 1rem; }
+  body.reading .wrap { padding-top: .65rem; }
   .folio, .turn, .byline { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; }
   .folio { padding-bottom: 1rem; }
   .folio h1 { font: bold 1.5rem Georgia, serif; margin: 0 auto 0 0; }
@@ -375,10 +383,10 @@
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="#dashboard">
+  <div class="brand">
     <span class="brand-badge">Bb</span>
     <span>AU Writers' Room</span>
-  </a>
+  </div>
   <nav class="tabs" id="nav-tabs" aria-label="Writers' room sections">
     <a class="tab" data-tab="dashboard" href="#dashboard">Dashboard</a>
     <a class="tab" data-tab="episodes" href="#episodes">Episodes <span class="small" id="nav-ep-count"></span></a>
@@ -744,10 +752,11 @@ document.getElementById('qr-download').onclick = () => {
   toast('Downloaded .md file!');
 };
 
+const publicBuild='https://brdy777.github.io/bb-alternate-uni/';
 function renderFooter() {
   const extras = [
-    `<a href="review.html">Side-by-Side Scene Reviews</a>`,
-    `<a href="continuity.html">62-Episode Continuity Guide</a>`,
+    `<a href="${hosted ? publicBuild : ''}review.html">Side-by-Side Scene Reviews</a>`,
+    `<a href="${hosted ? publicBuild : ''}continuity.html">62-Episode Continuity Guide</a>`,
     DATA.has_wiki_index ? `<a href="wiki-index.html">Local Episode &amp; Cast Index</a>` : '',
     DATA.has_catalog ? `<a href="catalog.html">Local Continuity Catalog</a>` : '',
   ].filter(Boolean).join(' · ');
@@ -779,17 +788,6 @@ function viewDashboard() {
   const openDecisions = DATA.decisions.filter(d => d.status === 'riffing' || d.status === 'proposed');
 
   app.innerHTML = `
-    <section class="hero">
-      <div>
-        <h1>Writers’ Room</h1>
-        <p>Choose an episode or open a writing session. Writing progress begins with an outline.</p>
-      </div>
-      <div class="hero-actions">
-        <a class="btn btn-primary btn-sm" href="#episode/bb-s01e01">Open the Pilot</a>
-        <button class="btn btn-sm" id="dash-new-session" type="button">+ Quick Riff</button>
-      </div>
-    </section>
-
     <section class="stats">
       <div class="stat"><div class="stat-val">${started} / ${total}</div><div class="stat-lbl">Episodes started</div></div>
       <div class="stat"><div class="stat-val">${s.references} / ${total}</div><div class="stat-lbl">Episode references</div></div>
@@ -801,7 +799,9 @@ function viewDashboard() {
 
     <section class="card" style="margin-bottom:0.75rem">
       <div class="card-head">
-        <h2>Writing progress</h2>
+        <h1 style="font-size:1.08rem;margin:0">Writing progress</h1>
+        <a class="btn btn-sm" href="#episode/bb-s01e01">Open the Pilot</a>
+        <span class="small">Progress begins with an outline.</span>
         <div class="chips">
           <span class="badge b-template">Not started ${s.episode_stages.template || 0}</span>
           <span class="badge b-riffing">Riffing ${s.episode_stages.riffing || 0}</span>
@@ -820,46 +820,26 @@ function viewDashboard() {
       <div>${seasons}</div>
     </section>
 
-    <div class="grid-2">
-      <section class="card">
-        <div class="card-head">
-          <h2>Open Decisions</h2>
-          <a class="small" href="#decisions">All (${DATA.decisions.length})</a>
-        </div>
-        ${openDecisions.map(d => `
-          <div style="border-top:1px solid var(--border);padding-top:0.38rem">
-            <div class="card-head">
-              <strong><a href="#decisions">${esc(d.title)}</a></strong>
-              <span class="${badgeClass(d.status)}">${esc(d.status)}</span>
-            </div>
-            <div class="small">${esc(d.category)} · ${esc(d.proposed_by || 'Room')}</div>
-          </div>
-        `).join('') || '<p class="muted">All decisions locked.</p>'}
-      </section>
-
-      <section class="card">
-        <div class="card-head">
-          <h2>Recent Sessions</h2>
-          <a class="small" href="#sessions">All (${DATA.sessions.length})</a>
-        </div>
-        ${DATA.sessions.slice(0, 5).map(sess => `
-          <div style="border-top:1px solid var(--border);padding-top:0.38rem">
-            <div class="card-head">
-              <strong><a href="#sessions">${esc(sess.date)} · ${esc(sess.title)}</a></strong>
-              <span class="${badgeClass(sess.status)}">${esc(sess.status)}</span>
-            </div>
-            <div class="small" style="display:flex;flex-wrap:wrap;gap:0.35rem;align-items:center;margin-top:0.15rem">
-              <span>${esc((sess.writers || []).join(', '))}</span>
-              ${episodeChips(sess.episodes.slice(0, 6))}
-            </div>
-          </div>
-        `).join('')}
-      </section>
+    <div class="grid-2" style="align-items:start">
+      <details open class="card history-panel">
+        <summary>Open decisions <a class="small" href="#decisions">All (${DATA.decisions.length})</a></summary>
+        ${openDecisions.map(d=>`<div class="history-row">
+          <a href="#decisions/${encodeURIComponent(d.id)}">${esc(d.title)}</a>
+          <span class="${badgeClass(d.status)}">${esc(d.status)}</span>
+          <div class="small">${esc(d.category)} · ${esc(d.proposed_by || 'Room')}</div>
+        </div>`).join('') || '<p class="muted">All decisions locked.</p>'}
+      </details>
+      <details open class="card history-panel">
+        <summary>Recent sessions <a class="small" href="#sessions">All (${DATA.sessions.length})</a></summary>
+        ${DATA.sessions.slice(0,5).map(sess=>`<div class="history-row">
+          <a href="#sessions/${encodeURIComponent(sess.rel_path)}">${esc(sess.title)}</a>
+          <span class="${badgeClass(sess.status)}">${esc(sess.status)}</span>
+          <div class="small">${esc(sess.date)} · ${esc(sess.writers.join(', '))} ${episodeChips(sess.episodes.slice(0,6))}</div>
+        </div>`).join('')}
+      </details>
     </div>
     ${renderFooter()}
   `;
-
-  document.getElementById('dash-new-session').onclick = () => openQuickModal();
 }
 
 function viewEpisodes() {
@@ -1099,7 +1079,7 @@ function viewEpisodeDetail(id, requested) {
     <details class="dossier" id="report">
       <summary>Episode notes · Story, cast &amp; parody premise</summary>
       <div class="byline small">${esc(ep.airdate)} · ${ep.open_gaps} open gaps
-        <a href="continuity.html#${ep.id}">Continuity view</a>
+        <a href="${hosted ? publicBuild : ''}continuity.html#${ep.id}">Continuity view</a>
       </div>` : `
     <div class="detail-nav">
       <a class="btn btn-sm" href="#episodes">← All ${DATA.episodes.length} Episodes</a>
@@ -1118,7 +1098,7 @@ function viewEpisodeDetail(id, requested) {
       </div>
       <div class="hero-actions">
         <button class="btn btn-primary btn-sm" id="ep-quick-riff" type="button">+ Quick Riff</button>
-        <a class="btn btn-sm" href="continuity.html#${esc(ep.id)}">Continuity View</a>
+        <a class="btn btn-sm" href="${hosted ? publicBuild : ''}continuity.html#${esc(ep.id)}">Continuity View</a>
       </div>
     </div>
 
@@ -1276,7 +1256,7 @@ function viewGagsAndLore() {
           <span class="${badgeClass(g.status)}">${esc(g.status)}</span>
         </div>
         <div class="small"><strong>Characters:</strong> ${esc(g.characters)}</div>
-        <p style="font-size:0.86rem">${inlineMd(g.core_bit)}</p>
+        <p style="font-size:0.86rem;margin:.15rem 0">${inlineMd(g.core_bit)}</p>
         ${episodeChips(g.episode_codes)}
         ${g.gaps ? `<div class="small" style="margin-top:auto;padding-top:0.3rem;border-top:1px solid var(--border)"><strong>Gaps:</strong> ${inlineMd(g.gaps)}</div>` : ''}
       </article>
@@ -1306,6 +1286,12 @@ function viewGagsAndLore() {
   document.querySelectorAll('[data-sub]').forEach(btn => {
     btn.onclick = () => { state.loreSub = btn.dataset.sub; viewGagsAndLore(); };
   });
+}
+
+function sessionLinks(sess) {
+  const links = pilot.scenes.flatMap(scene=>scene.riffs.filter(r=>r.source===sess.rel_path)
+    .map(r=>`<a href="#episode/${pilot.id}/${scene.id}">${esc(scene.title)} · ${esc(r.title)}</a>`));
+  return `<p class="small">Derived riffs · ${links.join(' · ') || 'No recorded links yet'}</p>`;
 }
 
 function viewSessions() {
@@ -1342,9 +1328,9 @@ function viewSessions() {
       </div>
     </section>
 
-    <div class="compact-list">
-      ${DATA.sessions.map((sess, i) => `
-        <article class="item-row">
+    <div class="compact-list session-log">
+      ${DATA.sessions.map(sess => `
+        <article class="item-row" id="sessions-${encodeURIComponent(sess.rel_path)}">
           <div class="card-head">
             <div style="display:flex;align-items:baseline;gap:0.5rem;flex-wrap:wrap">
               <span class="ep-code">${esc(sess.date)}</span>
@@ -1356,8 +1342,9 @@ function viewSessions() {
               <span class="${badgeClass(sess.status)}">${esc(sess.status)}</span>
             </div>
           </div>
-          <details ${i === 0 ? 'open' : ''}>
+          <details>
             <summary>Session notes</summary>
+            ${sessionLinks(sess)}
             <div style="margin-top:0.4rem">${renderMd(sess.body)}</div>
           </details>
         </article>
@@ -1451,7 +1438,7 @@ function viewDecisions() {
 
     <div class="compact-list">
       ${filtered.map(d => `
-        <article class="item-row">
+        <article class="item-row" id="decisions-${encodeURIComponent(d.id)}">
           <div class="card-head">
             <div style="display:flex;align-items:baseline;gap:0.45rem;flex-wrap:wrap">
               <code>${esc(d.id)}</code>
@@ -1515,7 +1502,7 @@ function viewScripts() {
         <h1>Scripts (${DATA.scripts.length})</h1>
         <p>Fountain screenplay drafts rendered in the browser.</p>
       </div>
-      <a class="btn btn-sm" href="review.html">Side-by-Side Reviews</a>
+      <a class="btn btn-sm" href="${hosted ? publicBuild : ''}review.html">Side-by-Side Reviews</a>
     </div>
 
     <div class="compact-list">
@@ -1526,7 +1513,7 @@ function viewScripts() {
               <strong>${esc(sc.title)}</strong>
               <code>${esc(sc.rel_path)}</code>
             </div>
-            ${sc.review_id ? `<a class="btn btn-sm" href="review.html#${esc(sc.review_id)}">Side-by-Side Review</a>` : ''}
+            ${sc.review_id ? `<a class="btn btn-sm" href="${hosted ? publicBuild : ''}review.html#${esc(sc.review_id)}">Side-by-Side Review</a>` : ''}
           </div>
           <details ${i === 0 ? 'open' : ''}>
             <summary>Read screenplay</summary>
@@ -1554,11 +1541,15 @@ function route() {
   else if (activeTab === 'casting') viewCasting();
   else if (activeTab === 'gags') viewGagsAndLore();
   else if (activeTab === 'sessions') viewSessions();
-  else if (activeTab === 'decisions') viewDecisions();
+  else if (activeTab === 'decisions') { if (param) state.decStatus=''; viewDecisions(); }
   else if (activeTab === 'scripts') viewScripts();
   else viewDashboard();
 
   window.scrollTo(0, 0);
+  if (param && ['decisions','sessions'].includes(section)) {
+    const row=document.getElementById(section+'-'+param);
+    if (row) { row.querySelector('details').open=true; row.scrollIntoView(); }
+  }
   if (room.focus && document.body.classList.contains('reading')) {
     document.getElementById(room.focus)?.scrollIntoView({block:'nearest'});
   }

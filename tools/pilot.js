@@ -24,7 +24,56 @@ function hostedControls() {
     ${room.editor ? '<strong>Reviewer</strong><button class="btn btn-sm" data-lock>Lock review</button>'
       : '<details><summary>Reviewer access</summary><input type="password" autocomplete="off" id="room-key" aria-label="Private room code" placeholder="Private room code"> <button type="button" class="btn btn-sm" data-unlock>Unlock review</button></details>'}
     <button class="btn btn-sm" data-refresh>Refresh</button>
-    <span class="small">${!room.revision ? 'Connecting to the room…' : room.pending ? 'Saved in the room · '+room.pending+' awaiting GitHub' : 'Loaded from GitHub'} · Names and writing are public.</span>`;
+    <span class="small"><span id="live-status" role="status">${liveStatus()}</span> · Names and writing are public.</span>`;
+}
+
+function liveStatus() {
+  if (!room.revision) return 'Connecting to the room…';
+  if (room.checkFailed && room.pending) return 'Saved in the room · GitHub check unavailable';
+  return room.pending ? `Saved in the room · ${room.pending} awaiting GitHub` : 'Synced to GitHub';
+}
+
+// Check the public main branch independently of the Worker's cached snapshot.
+// Do not replace forms, credentials, proposals or unsent edits during a check.
+function pendingActions(visible, committed) {
+  const saved = new Map(committed.map(row=>[row.id,row]));
+  let count = 0;
+  for (const row of visible) {
+    const target = saved.get(row.id);
+    for (const entry of row.history || []) {
+      if (!entry.live) continue;
+      const hit = target?.history?.find(h=>h.live===entry.live);
+      if (!hit || !['action','by','at','note','idea'].every(k=>hit[k]===entry[k]) ||
+          (entry.action==='submit' && ['scene','idea','title','author','kind','later'].some(k=>row[k]!==target[k])) ||
+          (entry.action==='incorporate' && (target.beat!==row.beat || target.status!=='incorporated'))) count++;
+    }
+  }
+  return count;
+}
+
+async function checkPublished() {
+  if (!hosted || !room.pending || room.verifying || room.busy || document.hidden) return;
+  const revision = room.revision;
+  room.verifying = true;
+  try {
+    const response = await fetch('https://api.github.com/repos/brdy777/bb-alternate-uni/contents/contributions/pilot.json?ref=main',
+      {cache:'no-store',headers:{Accept:'application/vnd.github.raw+json'},signal:AbortSignal.timeout(12000)});
+    if (!response.ok) throw new Error();
+    const rows = await response.json();
+    if (room.revision !== revision) return;
+    room.pending = Math.min(room.pending, pendingActions(pilot.scenes.flatMap(s=>s.riffs),rows));
+    room.checkFailed = false;
+  } catch {
+    if (room.revision===revision) room.checkFailed = true;
+  } finally {
+    room.verifying = false;
+    const label = document.getElementById('live-status');
+    if (label) label.textContent = liveStatus();
+  }
+}
+if (hosted) {
+  setInterval(checkPublished, 65000);
+  document.addEventListener('visibilitychange', checkPublished);
 }
 const reviewDrafts = new Map();
 if (liveRoom && !hosted) {
@@ -244,7 +293,7 @@ async function roomRequest(data) {
     if (!response.ok) throw new Error(result.error || 'Could not save.');
     if (data.action !== 'read') room.receipt = verifySave(data, result);
     for (const s of pilot.scenes) s.riffs = result.rows.filter(r=>r.scene===s.id);
-    Object.assign(room,{pending:result.pending,sync:result.sync,stale:false,revision:result.revision,name:result.name,editor:result.editor});
+    Object.assign(room,{checkFailed:false,pending:result.pending,sync:result.sync,stale:false,revision:result.revision,name:result.name,editor:result.editor});
     if (data.action !== 'read') {
       if (data.action==='submit') keepDraft(sceneDrafts, data.scene, null);
       if (data.id) keepDraft(reviewDrafts, data.id, null);
@@ -259,6 +308,7 @@ async function roomRequest(data) {
   } finally {
     room.busy = false;
     repaintRoom();
+    if (hosted && data.action==='read') checkPublished();
   }
 }
 
