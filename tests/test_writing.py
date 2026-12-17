@@ -77,8 +77,14 @@ class WritingTests(unittest.TestCase):
         self.assertEqual([scenes[0]["id"], scenes[-1]["id"]], ["pilot-flight", "pilot-home"])
         self.assertEqual(list(dict.fromkeys(s["act"] for s in scenes)),
                          ["Teaser", "Act I", "Act II", "Act III", "Act IV"])
-        self.assertEqual([s["id"] for s in scenes if s["riffs"]],
-                         ["pilot-breakfast", "pilot-diagnosis", "pilot-ride-along"])
+        # Live submissions can populate any scene. Keep the archive mappings intact.
+        attached = {r["id"]: s["id"] for s in scenes for r in s["riffs"]}
+        self.assertEqual(attached["riff-pilot-breakfast-switch"], "pilot-breakfast")
+        self.assertEqual(attached["riff-pilot-motivation"], "pilot-diagnosis")
+        self.assertEqual(attached["riff-pilot-hank"], "pilot-ride-along")
+        rows = json.loads((ROOT / "contributions/pilot.json").read_text(encoding="utf8"))
+        for row in rows:
+            self.assertEqual(attached[row["id"]], row["scene"])
 
     def test_pilot_references_and_shared_target(self):
         episodes = [{"id": k, "status": "template"} for k in
