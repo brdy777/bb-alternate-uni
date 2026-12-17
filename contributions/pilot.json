@@ -160,5 +160,26 @@
         "note": ""
       }
     ]
+  },
+  {
+    "id": "riff-live-7",
+    "scene": "pilot-desert",
+    "kind": "Gag",
+    "title": "walt shoots gun and is a water gun",
+    "idea": "walt shoots gun and is a water gun",
+    "later": "fuck",
+    "author": "brqdy",
+    "status": "proposed",
+    "source": "contributions/pilot.json",
+    "created": "2026-12-17T05:32:43.868Z",
+    "history": [
+      {
+        "by": "brqdy",
+        "at": "2026-12-17T05:32:43.868Z",
+        "action": "submit",
+        "note": "",
+        "live": 7
+      }
+    ]
   }
 ]
