@@ -4,7 +4,7 @@ import re
 from datetime import datetime
 from urllib.request import Request, urlopen
 
-from pilot_room import Room, STEPS
+from pilot_room import Room, STEPS, ROOT
 
 FEED = "https://bb-alternate-uni-room.mikale-3406.chatgpt.site/events"
 HEADERS = {
@@ -44,6 +44,38 @@ def replay(room, events):
     return after
 
 
+def append_discussion(rows, batch):
+    """Reject unexpected fields (including receipt or credential data) before Git."""
+    if not isinstance(batch, list) or len(batch) > 100:
+        raise ValueError("Invalid discussion batch")
+    for row in batch:
+        limits = dict(action=10, by=60, target=180, at=40, label=150, note=1600, quote=300)
+        if row.get("action") == "cast":
+            limits.update(before=4000, after=800)
+            if not row["target"].startswith("cast:"):
+                raise ValueError("Invalid casting target")
+        if (set(row) != set(limits) | {"seq"} or type(row["seq"]) is not int
+                or row["seq"] != len(rows)+1 or row["action"] not in ("note","proposal","cast")
+                or not all(isinstance(row[k], str) and len(row[k]) <= limit
+                           and (k == "quote" or row[k].strip()) for k,limit in limits.items())
+                or not re.fullmatch(r"(episode|act|scene|riff|cast|pick|gag|lore|session|decision|script|line):[a-z0-9._:-]+", row["target"])
+                or not datetime.fromisoformat(row["at"]).tzinfo):
+            raise ValueError("Unexpected public discussion record")
+        rows.append(row)
+
+
+def import_discussion():
+    path = ROOT / "contributions/discussion/events.json"
+    rows = json.loads(path.read_bytes())
+    url = FEED.removesuffix("/events") + f"/notes?after={len(rows)}"
+    with urlopen(Request(url, headers=HEADERS), timeout=30) as response:
+        batch = json.loads(response.read(5_000_000))
+    append_discussion(rows, batch)
+    if batch:
+        path.write_text(json.dumps(rows, ensure_ascii=False, indent=2)+"\n", encoding="utf8")
+    print("Discussion imported through", len(rows))
+
+
 if __name__ == "__main__":
     room = Room()
     after = cursor(room.apply({"action": "read"}, "", False)["rows"])
@@ -52,3 +84,4 @@ if __name__ == "__main__":
     if not isinstance(events, list) or len(events) > 100:
         raise ValueError("Invalid live batch")
     print("Live Pilot actions imported through", replay(room, events))
+    import_discussion()

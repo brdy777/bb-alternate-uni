@@ -55,6 +55,17 @@ export default {
  async fetch(req,env) {
   try {
     const url=new URL(req.url);
+    if(url.pathname==='/library' && req.method==='GET')return json(library);
+    if(url.pathname.startsWith('/portraits/') && req.method==='GET'){
+      const key=url.pathname.slice(11);
+      if(!Object.hasOwn(portraits,key))return json({error:'Unknown portrait'},404);
+      return new Response(Uint8Array.from(atob(portraits[key]),c=>c.charCodeAt(0)),
+        {headers:{'Content-Type':'image/jpeg','Cache-Control':'public,max-age=604800,immutable'}});
+    }
+    if(url.pathname==='/notes' && req.method==='GET'){
+      const {results}=await env.DB.prepare('SELECT seq,body FROM discussion WHERE seq>? ORDER BY seq LIMIT 100').bind(Number(url.searchParams.get('after')||0)).all();
+      return json(results.map(r=>({...JSON.parse(r.body),seq:r.seq})));
+    }
     if(url.pathname==='/') {
       const response=await fetch(pages);
       check(response.ok,'Pages unavailable');
@@ -66,7 +77,7 @@ export default {
       const {results}=await env.DB.prepare('SELECT body FROM events WHERE seq>? ORDER BY seq LIMIT 100').bind(after).all();
       return json(results.map(x=>JSON.parse(x.body)));
     }
-    if(url.pathname!=='/api/pilot'||req.method!=='POST') return json({error:'Unknown route'},404);
+    if(!['/api/pilot','/api/activity'].includes(url.pathname)||req.method!=='POST') return json({error:'Unknown route'},404);
     if(req.headers.get('Origin')!==url.origin || req.headers.get('Content-Type')!=='application/json') return json({error:'Reload the room.'},403);
     const code=req.headers.get('X-Pilot-Review') || '';
     const editor=!!(code && env.PILOT_REVIEW_HASH && await hash(code)===env.PILOT_REVIEW_HASH);
@@ -74,6 +85,12 @@ export default {
     const text=await req.text();
     if(text.length>20000) return json({error:'Shorten your entry.'},400);
     const input=JSON.parse(text);
+    if(url.pathname==='/api/activity'){
+      if(code && text.includes(code))return bad('Remove the private code from public writing.');
+      const addr=await hash('notes:'+env.PILOT_REVIEW_HASH+':'+(req.headers.get('CF-Connecting-IP')||'guest'));
+      try { return await discussion(req,env,input,editor,addr); }
+      catch(e){if(e.message.startsWith('Check the '))return bad(e.message);throw e;}
+    }
     if(!editor && !['read','submit'].includes(input.action))
       return json({error:'Unlock review with the private room code.'},403);
     const name=typeof input.writer==='string' ? input.writer.trim() : '';

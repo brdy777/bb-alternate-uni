@@ -366,6 +366,8 @@ def build_writers_room() -> Path:
         return p.read_text(encoding="utf-8") if p.is_file() else ""
 
     payload = {
+        "references": json.loads((ROOT / "original/reference-index.json").read_bytes()),
+        "activity": json.loads((ROOT / "contributions/discussion/events.json").read_bytes()),
         "repo_url": repo_url,
         "branch": branch,
         "built_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
@@ -399,6 +401,8 @@ def build_writers_room() -> Path:
     data_json = json.dumps(payload, ensure_ascii=False).replace("<", r"\u003c")
     pilot_js = TEMPLATE.with_name("pilot.js").read_text(encoding="utf8")
     html = TEMPLATE.read_text(encoding="utf-8").replace("/*PILOT_JS*/", pilot_js)
+    for ext in ("js", "css"):
+        html = html.replace(f"/*COMMUNITY_{ext}*/", TEMPLATE.with_name("community." + ext).read_text(encoding="utf8"))
     html = html.replace("/*ROOM_DATA*/", data_json, 1)
     out = BUILD / "index.html"
     out.write_text(html, encoding="utf-8")

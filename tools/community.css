@@ -1,0 +1,34 @@
+#unread-badge:not(:empty){border-radius:1rem;padding:.06rem .4rem;background:var(--amber);color:var(--bg);font-weight:700}
+.thread-btn{font:inherit;font-size:.8rem;cursor:pointer;color:var(--accent);border:0;border-radius:.3rem;background:var(--accent-dim);padding:.15rem .42rem;vertical-align:middle;text-align:left;overflow-wrap:anywhere}
+.thread-btn:hover,.thread-btn:focus-visible{background:#315a39;color:white}
+.inbox{margin-bottom:.7rem}
+#feed-list{max-height:14.5rem;overflow:auto}
+.update{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:.75rem;align-items:center;border-top:1px solid var(--border);padding:.38rem .15rem}
+.update .thread-btn{background:none;font-size:.87rem;font-weight:600}
+.excerpt{font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#thread-panel{max-height:90dvh;overflow:auto;overflow-wrap:anywhere}
+#thread-panel label{display:grid;gap:.18rem;margin:.48rem 0;font-size:.84rem}
+#thread-panel :is(input,textarea,select){width:100%;min-width:0}
+#thread-panel textarea{resize:vertical}
+.thread-history{max-height:32vh;overflow:auto;margin:.55rem 0;border-block:1px solid var(--border)}
+.thread-history article{padding:.55rem;white-space:pre-wrap;border-bottom:1px solid var(--border)}
+.thread-history p,.archive p,.recap p{margin:.3rem 0}
+.thread-history .highlight{background:var(--accent-dim)}
+.thread-history blockquote{color:var(--muted);margin:.4rem 0;font-size:.85rem}
+#thread-alert{color:var(--amber)}
+.archive,.recap{margin:.6rem 0;font-size:.89rem}
+.archive details,.recap{border-top:1px solid var(--border);padding:.4rem 0}
+.dialogue,.recap[open]{max-height:45vh;overflow:auto}
+.archive summary,.recap summary,.profile summary,#cast-grid summary{cursor:pointer;font-weight:600}
+.profile{display:grid;gap:.5rem;font-size:.82rem}
+.profile figure{margin:.35rem 0}.profile img{object-fit:cover;border-radius:.38rem}
+.profile figcaption{font-size:.72rem;color:var(--muted)}
+.profile p{margin:.3rem 0}
+#compare-body .grid-2{align-items:start}
+@media(max-width:740px){
+ .update{grid-template-columns:minmax(0,1fr) auto;gap:.22rem}
+ .update>div{grid-row:2;grid-column:1/-1}
+ #cast-grid table,#cast-grid tbody,#cast-grid tr,#cast-grid td{display:block;width:100%;min-width:0}
+ #cast-grid thead{display:none}#cast-grid td{border:0}#cast-grid tr{border-bottom:1px solid var(--border-strong)}
+ #cast-grid td:nth-child(2)::before{content:'AU picks · ';color:var(--accent)}
+}

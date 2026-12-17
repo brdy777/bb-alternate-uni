@@ -27,10 +27,14 @@ jobs:
         with:
           python-version: "3.12"
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
       - name: Test session imports and writing data
         run: |
           python -m unittest discover -s tests -v
-          node --test tests/session.test.js tests/live.test.mjs
+          node --test tests/session.test.js tests/live.test.mjs tests/activity.test.mjs
 
       - name: Validate writers' room files and build static hub
         run: python tools/review.py

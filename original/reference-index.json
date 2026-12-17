@@ -1,0 +1,750 @@
+{
+  "episodes": {
+    "bb-s01e01": {
+      "title": "Pilot",
+      "recap": 198990,
+      "transcript": 196965,
+      "subtitles": 195581,
+      "screenplay": null,
+      "hosted": true,
+      "ranges": {
+        "pilot-flight": [
+          16,
+          21
+        ],
+        "pilot-desert": [
+          22,
+          69
+        ],
+        "pilot-dawn": [
+          70,
+          69
+        ],
+        "pilot-breakfast": [
+          70,
+          177
+        ],
+        "pilot-arrival": [
+          178,
+          195
+        ],
+        "pilot-class": [
+          196,
+          243
+        ],
+        "pilot-car-wash": [
+          244,
+          283
+        ],
+        "pilot-tires": [
+          284,
+          298
+        ],
+        "pilot-drive": [
+          299,
+          301
+        ],
+        "pilot-party": [
+          302,
+          406
+        ],
+        "pilot-news": [
+          407,
+          481
+        ],
+        "pilot-auction": [
+          482,
+          580
+        ],
+        "pilot-collapse": [
+          581,
+          583
+        ],
+        "pilot-ambulance": [
+          584,
+          616
+        ],
+        "pilot-diagnosis": [
+          617,
+          640
+        ],
+        "pilot-credit": [
+          641,
+          676
+        ],
+        "pilot-quit": [
+          677,
+          718
+        ],
+        "pilot-matches": [
+          719,
+          727
+        ],
+        "pilot-raid": [
+          728,
+          787
+        ],
+        "pilot-bust": [
+          788,
+          829
+        ],
+        "pilot-ride-along": [
+          830,
+          865
+        ],
+        "pilot-offer": [
+          866,
+          931
+        ],
+        "pilot-sisters": [
+          932,
+          1004
+        ],
+        "pilot-supplies": [
+          1005,
+          1004
+        ],
+        "pilot-trunk": [
+          1005,
+          1070
+        ],
+        "pilot-garage": [
+          1071,
+          1100
+        ],
+        "pilot-savings": [
+          1101,
+          1145
+        ],
+        "pilot-jeans": [
+          1146,
+          1169
+        ],
+        "pilot-bullies": [
+          1170,
+          1256
+        ],
+        "pilot-camp": [
+          1257,
+          1316
+        ],
+        "pilot-batch": [
+          1317,
+          1340
+        ],
+        "pilot-sample": [
+          1341,
+          1421
+        ],
+        "pilot-visitors": [
+          1422,
+          1442
+        ],
+        "pilot-recognized": [
+          1443,
+          1487
+        ],
+        "pilot-ember": [
+          1488,
+          1505
+        ],
+        "pilot-escape": [
+          1506,
+          1514
+        ],
+        "pilot-fire": [
+          1515,
+          1517
+        ],
+        "pilot-return": [
+          1518,
+          1520
+        ],
+        "pilot-sirens": [
+          1521,
+          1535
+        ],
+        "pilot-laundry": [
+          1536,
+          1538
+        ],
+        "pilot-home": [
+          1539,
+          1558
+        ]
+      }
+    },
+    "bb-s01e02": {
+      "title": "Cat's in the Bag...",
+      "recap": 197317,
+      "transcript": 196788,
+      "subtitles": 179712,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s01e03": {
+      "title": "...and the Bag's in the River",
+      "recap": 198492,
+      "transcript": 196675,
+      "subtitles": 195640,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s01e04": {
+      "title": "Cancer Man",
+      "recap": 197745,
+      "transcript": 196676,
+      "subtitles": 179711,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s01e05": {
+      "title": "Gray Matter",
+      "recap": 196300,
+      "transcript": 196680,
+      "subtitles": 179714,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s01e06": {
+      "title": "Crazy Handful of Nothin'",
+      "recap": 197438,
+      "transcript": 196897,
+      "subtitles": 179713,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s01e07": {
+      "title": "A No-Rough-Stuff-Type Deal",
+      "recap": 198176,
+      "transcript": 196899,
+      "subtitles": 189504,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s02e01": {
+      "title": "Seven Thirty-Seven",
+      "recap": 198830,
+      "transcript": null,
+      "subtitles": 179727,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s02e02": {
+      "title": "Grilled",
+      "recap": 197676,
+      "transcript": null,
+      "subtitles": 196259,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s02e03": {
+      "title": "Bit by a Dead Bee",
+      "recap": 197744,
+      "transcript": null,
+      "subtitles": 179718,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s02e04": {
+      "title": "Down",
+      "recap": 197323,
+      "transcript": null,
+      "subtitles": 179720,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s02e05": {
+      "title": "Breakage",
+      "recap": 197324,
+      "transcript": null,
+      "subtitles": 179719,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s02e06": {
+      "title": "Peekaboo",
+      "recap": 199485,
+      "transcript": null,
+      "subtitles": 179725,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s02e07": {
+      "title": "Negro y Azul",
+      "recap": 199487,
+      "transcript": null,
+      "subtitles": 179723,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s02e08": {
+      "title": "Better Call Saul",
+      "recap": 198825,
+      "transcript": null,
+      "subtitles": 192714,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s02e09": {
+      "title": "4 Days Out",
+      "recap": 198637,
+      "transcript": null,
+      "subtitles": 196260,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s02e10": {
+      "title": "Over",
+      "recap": 196802,
+      "transcript": null,
+      "subtitles": 179724,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s02e11": {
+      "title": "Mandala",
+      "recap": 197512,
+      "transcript": null,
+      "subtitles": 179722,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s02e12": {
+      "title": "Phoenix",
+      "recap": 192370,
+      "transcript": null,
+      "subtitles": 179726,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s02e13": {
+      "title": "ABQ",
+      "recap": 198441,
+      "transcript": null,
+      "subtitles": 179717,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s03e01": {
+      "title": "No M\u00e1s",
+      "recap": 198616,
+      "transcript": null,
+      "subtitles": 179738,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s03e02": {
+      "title": "Caballo Sin Nombre",
+      "recap": 198533,
+      "transcript": null,
+      "subtitles": 179729,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s03e03": {
+      "title": "I.F.T.",
+      "recap": 196806,
+      "transcript": null,
+      "subtitles": 179735,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s03e04": {
+      "title": "Green Light",
+      "recap": 198726,
+      "transcript": null,
+      "subtitles": 179732,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s03e05": {
+      "title": "M\u00e1s",
+      "recap": 198864,
+      "transcript": null,
+      "subtitles": 179737,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s03e06": {
+      "title": "Sunset",
+      "recap": 199475,
+      "transcript": null,
+      "subtitles": 179740,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s03e07": {
+      "title": "One Minute",
+      "recap": 199108,
+      "transcript": null,
+      "subtitles": 179739,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s03e08": {
+      "title": "I See You",
+      "recap": 198882,
+      "transcript": null,
+      "subtitles": 182073,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s03e09": {
+      "title": "Kafkaesque",
+      "recap": 198854,
+      "transcript": null,
+      "subtitles": 179736,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s03e10": {
+      "title": "Fly",
+      "recap": 199455,
+      "transcript": null,
+      "subtitles": 179730,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s03e11": {
+      "title": "Abiqui\u00fa",
+      "recap": 198886,
+      "transcript": null,
+      "subtitles": 179728,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s03e12": {
+      "title": "Half Measures",
+      "recap": 198049,
+      "transcript": null,
+      "subtitles": 179733,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s03e13": {
+      "title": "Full Measure",
+      "recap": 196000,
+      "transcript": null,
+      "subtitles": 179731,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s04e01": {
+      "title": "Box Cutter",
+      "recap": 197924,
+      "transcript": null,
+      "subtitles": 179741,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s04e02": {
+      "title": "Thirty-Eight Snub",
+      "recap": 197965,
+      "transcript": null,
+      "subtitles": 195639,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s04e03": {
+      "title": "Open House",
+      "recap": 197718,
+      "transcript": null,
+      "subtitles": 179749,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s04e04": {
+      "title": "Bullet Points",
+      "recap": 197063,
+      "transcript": null,
+      "subtitles": 179743,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s04e05": {
+      "title": "Shotgun",
+      "recap": 197700,
+      "transcript": null,
+      "subtitles": 179752,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s04e06": {
+      "title": "Cornered",
+      "recap": 197655,
+      "transcript": null,
+      "subtitles": 179744,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s04e07": {
+      "title": "Problem Dog",
+      "recap": 193564,
+      "transcript": null,
+      "subtitles": 179750,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s04e08": {
+      "title": "Hermanos",
+      "recap": 194835,
+      "transcript": null,
+      "subtitles": 179748,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s04e09": {
+      "title": "Bug",
+      "recap": 198874,
+      "transcript": null,
+      "subtitles": 179742,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s04e10": {
+      "title": "Salud",
+      "recap": 197547,
+      "transcript": null,
+      "subtitles": 179751,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s04e11": {
+      "title": "Crawl Space",
+      "recap": 198859,
+      "transcript": null,
+      "subtitles": 183820,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s04e12": {
+      "title": "End Times",
+      "recap": 197583,
+      "transcript": null,
+      "subtitles": 179746,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s04e13": {
+      "title": "Face Off",
+      "recap": 194208,
+      "transcript": null,
+      "subtitles": 179747,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s05e01": {
+      "title": "Live Free or Die",
+      "recap": 198229,
+      "transcript": null,
+      "subtitles": 179759,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s05e02": {
+      "title": "Madrigal",
+      "recap": 198004,
+      "transcript": null,
+      "subtitles": 179760,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s05e03": {
+      "title": "Hazard Pay",
+      "recap": 197828,
+      "transcript": null,
+      "subtitles": 179758,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s05e04": {
+      "title": "Fifty-One",
+      "recap": 198058,
+      "transcript": null,
+      "subtitles": 179756,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s05e05": {
+      "title": "Dead Freight",
+      "recap": 197931,
+      "transcript": null,
+      "subtitles": 179755,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s05e06": {
+      "title": "Buyout",
+      "recap": 195783,
+      "transcript": null,
+      "subtitles": 179754,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s05e07": {
+      "title": "Say My Name",
+      "recap": 198095,
+      "transcript": null,
+      "subtitles": 179761,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s05e08": {
+      "title": "Gliding Over All",
+      "recap": 197682,
+      "transcript": null,
+      "subtitles": 179757,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s05e09": {
+      "title": "Blood Money",
+      "recap": 194210,
+      "transcript": null,
+      "subtitles": 179762,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s05e10": {
+      "title": "Buried",
+      "recap": 198034,
+      "transcript": null,
+      "subtitles": 179763,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s05e11": {
+      "title": "Confessions",
+      "recap": 198630,
+      "transcript": null,
+      "subtitles": 179764,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s05e12": {
+      "title": "Rabid Dog",
+      "recap": 197679,
+      "transcript": null,
+      "subtitles": 179768,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s05e13": {
+      "title": "To'hajiilee",
+      "recap": 198045,
+      "transcript": null,
+      "subtitles": 179769,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s05e14": {
+      "title": "Ozymandias",
+      "recap": 198909,
+      "transcript": null,
+      "subtitles": 179767,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s05e15": {
+      "title": "Granite State",
+      "recap": 198903,
+      "transcript": null,
+      "subtitles": 179766,
+      "screenplay": null,
+      "hosted": false
+    },
+    "bb-s05e16": {
+      "title": "Felina",
+      "recap": 198858,
+      "transcript": null,
+      "subtitles": 179765,
+      "screenplay": null,
+      "hosted": false
+    }
+  },
+  "photos": {
+    "Walter White": {
+      "file": "BBWA_Walter_White.jpg",
+      "sha256": "782dc2026d2c75ea11cddfbbb524dcdc862c94ebdde34cd0fceada9ed51be17b",
+      "credit": "Matt Hadick",
+      "matches": false,
+      "revision": 199408
+    },
+    "Jesse Pinkman": {
+      "file": "BBWA_Jesse_Pinkman.jpg",
+      "sha256": "0fb2369b301a5b4b69a204afae735298b2b619e09071a5aaa9cb4a3307446ded",
+      "credit": "Matt Hadick",
+      "matches": false,
+      "revision": 199404
+    },
+    "Skyler White": {
+      "file": "BBWA_Skyler.jpg",
+      "sha256": "f93e7ac7a502986e7ccfe1e5465d7efc8663b002fb576519efcbcbc9506665d3",
+      "credit": "Matt Hadick",
+      "matches": false,
+      "revision": 199476
+    },
+    "Walter White Jr.": {
+      "file": "BBWA_Walter_White_Jr.jpg",
+      "sha256": "7dc674cf192af1a690eef539b7c8e90902b86124d067244c59561d03eaf2667e",
+      "credit": "Matt Hadick",
+      "matches": false,
+      "revision": 199420
+    },
+    "Hank Schrader": {
+      "file": "BBWA_Hank_Schrader.jpg",
+      "sha256": "41e3f954bd1b56c51c668bf951ad9039a03eb3620b9ee8a58b42ab7cf3ee3eb8",
+      "credit": "Matt Hadick",
+      "matches": false,
+      "revision": 199456
+    },
+    "Marie Schrader": {
+      "file": "BBWA_Marie.jpg",
+      "sha256": "74a6381da2c7b157cb43865e4d40099b5a04c1fcf757884f68096e71a1cf0bd8",
+      "credit": "Matt Hadick",
+      "matches": false,
+      "revision": 199215
+    },
+    "Steven Gomez": {
+      "file": "BBWA_Gomez.jpg",
+      "sha256": "24c131905555842d43b8794cdb9d527523cf117b003bdbdf60f5b4d9f7a63194",
+      "credit": "Matt Hadick",
+      "matches": false,
+      "revision": 198638
+    },
+    "Krazy-8": {
+      "file": "BBWA_Krazy8.jpg",
+      "sha256": "169f900450c66fc53439faab1e8ea5f1850ec1dd350969a17bb9968b824d7b26",
+      "credit": "Matt Hadick",
+      "matches": false,
+      "revision": 199124
+    },
+    "Bogdan Wolynetz": {
+      "file": "Bogdan.JPG",
+      "sha256": "ab893f643297f4a2e124410692d2f493ecb42dfdb2f6aa76abf8379a760cb22e",
+      "credit": "TheNarrator",
+      "matches": false,
+      "revision": 198557
+    }
+  },
+  "decisions": {
+    "Walter White Jr.": [
+      "001"
+    ],
+    "Hank Schrader": [
+      "002",
+      "003"
+    ],
+    "Walter White": [
+      "002",
+      "005"
+    ],
+    "Krazy-8": [
+      "005"
+    ],
+    "Patrick Kuby": [
+      "004"
+    ]
+  }
+}

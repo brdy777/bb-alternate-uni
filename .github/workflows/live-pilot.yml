@@ -25,7 +25,7 @@ jobs:
       - name: Check for new writing
         id: diff
         run: |
-          if ! git diff --quiet -- contributions/pilot.json episodes/s01/s01e01-pilot.md; then
+          if ! git diff --quiet -- contributions/pilot.json contributions/discussion/events.json episodes/s01/s01e01-pilot.md; then
             echo "changed=yes" >> "$GITHUB_OUTPUT"
           fi
       - name: Validate writing
@@ -36,7 +36,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Import live Pilot writing' -- contributions/pilot.json episodes/s01/s01e01-pilot.md
+          git commit -m 'Import live Pilot writing' -- contributions/pilot.json contributions/discussion/events.json episodes/s01/s01e01-pilot.md
           git push origin HEAD:main
       - name: Rebuild Pages after bot push
         if: steps.diff.outputs.changed == 'yes'

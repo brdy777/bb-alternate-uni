@@ -233,7 +233,7 @@ function riffCard(r) {
     ['alternate','Keep as alternate'],['declined','Decline'],['discussing','Discuss']];
   const sourceHref = r.source !== 'contributions/pilot.json' ? internalSourceHref(r.source) : '';
   return `<div class="scene-idea" id="${esc(r.id)}">
-    <strong>${esc(r.title)}</strong> <span class="badge">${esc(r.status)}</span>
+    <strong>${esc(r.title)}</strong> ${noteButton('riff:'+r.id,r.title,r.idea)} <span class="badge">${esc(r.status)}</span>
     <div class="small">${esc(r.kind || 'Riff')} · ${esc(r.author || 'Room archive')}
       ${sourceHref ? `· <a href="${esc(sourceHref)}">Source</a>` : r.source !== 'contributions/pilot.json' ? `· ${esc(r.source)}` : ''}</div>
     <p>${esc(r.beat || current)}</p>
@@ -309,6 +309,7 @@ async function roomRequest(data) {
     room.busy = false;
     repaintRoom();
     if (hosted && data.action==='read') checkPublished();
+    if(hosted && data.action!=='read')refreshActivity();
   }
 }
 

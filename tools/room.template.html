@@ -379,6 +379,7 @@
     .pitch form { display: block; }
     .pitch input, .pitch select, .pitch textarea { font-size: 16px; }
   }
+/*COMMUNITY_css*/
 </style>
 </head>
 <body>
@@ -388,7 +389,7 @@
     <span>AU Writers' Room</span>
   </div>
   <nav class="tabs" id="nav-tabs" aria-label="Writers' room sections">
-    <a class="tab" data-tab="dashboard" href="#dashboard">Dashboard</a>
+    <a class="tab" data-tab="dashboard" href="#dashboard">Dashboard <span id="unread-badge"></span></a>
     <a class="tab" data-tab="episodes" href="#episodes">Episodes <span class="small" id="nav-ep-count"></span></a>
     <a class="tab" data-tab="casting" href="#casting">Casting</a>
     <a class="tab" data-tab="gags" href="#gags">Gags &amp; Lore</a>
@@ -401,6 +402,7 @@
   </div>
 </header>
 
+<dialog id="thread-panel" aria-labelledby="thread-title"></dialog>
 <main class="wrap" id="app"></main>
 
 <dialog id="quick-modal">
@@ -820,6 +822,7 @@ function viewDashboard() {
       <div>${seasons}</div>
     </section>
 
+    ${inbox()}
     <div class="grid-2" style="align-items:start">
       <details open class="card history-panel">
         <summary>Open decisions <a class="small" href="#decisions">All (${DATA.decisions.length})</a></summary>
@@ -955,6 +958,9 @@ function sceneWorkspace(ep, requested) {
           <p>${esc(scene.summary)}</p>
           <div class="kicker">Keep in mind</div>
           <p>${esc(scene.thread)}</p>
+          <div class="byline">${noteButton('scene:'+scene.id,scene.title,scene.summary,'Scene notes')}
+            ${noteButton('act:'+slug(scene.act),scene.act,'','Act notes')}</div>
+          ${sceneReader(scene)}
           <div class="sources small">
             <a class="btn btn-sm" href="#scripts/pilot/${scene.id}">Scene recap &amp; script</a>
             ${DATA.local_transcript && (location.protocol==='file:' || ROOM_MODE==='local') ? `<a class="btn btn-sm" href="../wiki/local/pilot-transcript.html#L${scene.line}" target="_blank" rel="noopener">Archived dialogue</a>` : ''}
@@ -1060,7 +1066,7 @@ function viewEpisodeDetail(id, requested) {
     <div class="table-wrap">
       <table class="clean">
         <thead><tr><th>Character</th><th>Original</th><th>AU Recast Options</th></tr></thead>
-        <tbody>${ep.cast.map(c => `<tr><td><strong>${esc(c.character)}</strong></td><td>${esc(c.original)}</td><td>${inlineMd(c.picks)}</td></tr>`).join('')}</tbody>
+        <tbody>${ep.cast.map(c => `<tr><td><a href="#casting/${slug(c.character)}">${esc(c.character)}</a> ${noteButton(castKey(c.character),c.character)}</td><td>${esc(c.original)}</td><td>${castLabel(c)}</td></tr>`).join('')}</tbody>
       </table>
     </div>
   ` : '<p class="muted">No recast characters indexed for this episode yet.</p>';
@@ -1069,7 +1075,7 @@ function viewEpisodeDetail(id, requested) {
     <div class="folio">
       <a href="#episodes">← Episodes</a>
       <span class="small">${esc(ep.code)}</span>
-      <h1>${esc(ep.title)}</h1>
+      <h1>${esc(ep.title)}</h1>${noteButton('episode:'+ep.id,ep.title,'','Episode notes & comments')}
       <div class="byline">
         <span class="small">Writing · ${esc(stageLabel(ep.status))}</span>
         <button class="btn btn-sm" id="report-toggle" aria-controls="report" aria-expanded="false">Episode notes</button>
@@ -1217,7 +1223,7 @@ function viewCasting() {
     const q = state.castSearch.trim().toLowerCase();
     const list = DATA.casting.filter(c => {
       if (state.castStatus && c.status.toLowerCase() !== state.castStatus.toLowerCase()) return false;
-      if (q && !`${c.character} ${performers(c.character).join(" ")} ${c.picks} ${c.notes}`.toLowerCase().includes(q)) return false;
+      if (q && !`${c.character} ${performers(c.character).join(" ")} ${currentPicks(c)} ${c.picks} ${c.notes}`.toLowerCase().includes(q)) return false;
       return true;
     });
     document.getElementById('cast-match-count').textContent = `${list.length} / ${DATA.casting.length}`;
@@ -1225,13 +1231,12 @@ function viewCasting() {
       <table class="clean">
         <thead><tr><th style="width:13rem">Character</th><th style="width:16rem">AU Recast Picks</th><th>Notes</th><th style="width:7.5rem">Episodes</th></tr></thead>
         <tbody>${list.map(c => `
-          <tr>
+          <tr id="cast-${slug(c.character)}">
             <td><details><summary><strong>${esc(c.character)}</strong></summary>
-              <p class="small">Original · ${esc(performers(c.character).join(', ')||'Unlisted')}</p>
-              <div class="small">Image previews stay in this tab.</div>
-              ${['Original cast','Alternate picks','Concept art'].map(slot=>castSlot(c.character,slot)).join('')}
+              ${characterCard(c)}
+              ${hosted?'': ['Original cast','Alternate picks','Concept art'].map(slot=>castSlot(c.character,slot)).join('')}
             </details><span class="${badgeClass(c.status)}">${esc(c.status)}</span></td>
-            <td>${inlineMd(c.picks)}</td>
+            <td>${castLabel(c)}<div>${noteButton(castKey(c.character),c.character,'','Notes & change history')}</div></td>
             <td class="muted">${inlineMd(c.notes)}</td>
             <td>${c.episode_count ? `<button class="btn btn-sm" type="button" data-char="${esc(c.character)}">${c.episode_count} ep${c.episode_count===1?'':'s'}</button>` : '<span class="small">—</span>'}</td>
           </tr>
@@ -1287,7 +1292,7 @@ function viewGagsAndLore() {
         <div class="card-head">
           <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap">
             <code>${esc(g.id)}</code>
-            <h3>${esc(g.title)}</h3>
+            <h3>${esc(g.title)}</h3>${noteButton('gag:'+g.id,g.title,g.core_bit)}
           </div>
           <span class="${badgeClass(g.status)}">${esc(g.status)}</span>
         </div>
@@ -1298,11 +1303,11 @@ function viewGagsAndLore() {
       </article>
     `).join('')}</div>`;
   } else if (state.loreSub === 'bible') {
-    bodyHtml = `<section class="card">${renderMd(DATA.lore.bible)}</section>`;
+    bodyHtml = `<section class="card" data-lore>${renderMd(DATA.lore.bible)}</section>`;
   } else if (state.loreSub === 'world') {
-    bodyHtml = `<section class="card">${renderMd(DATA.lore.world)}</section>`;
+    bodyHtml = `<section class="card" data-lore>${renderMd(DATA.lore.world)}</section>`;
   } else {
-    bodyHtml = `<section class="card">${renderMd(DATA.lore.genesis)}</section>`;
+    bodyHtml = `<section class="card" data-lore>${renderMd(DATA.lore.genesis)}</section>`;
   }
 
   app.innerHTML = `
@@ -1320,7 +1325,7 @@ function viewGagsAndLore() {
   `;
 
   document.querySelectorAll('[data-sub]').forEach(btn => {
-    btn.onclick = () => { state.loreSub = btn.dataset.sub; viewGagsAndLore(); };
+    btn.onclick = () => { state.loreSub = btn.dataset.sub; viewGagsAndLore(); annotateSections(); };
   });
 }
 
@@ -1370,7 +1375,7 @@ function viewSessions() {
           <div class="card-head">
             <div style="display:flex;align-items:baseline;gap:0.5rem;flex-wrap:wrap">
               <span class="ep-code">${esc(sess.date)}</span>
-              <strong>${esc(sess.title)}</strong>
+              <strong>${esc(sess.title)}</strong> ${noteButton('session:'+escapeId(sess.rel_path),sess.title)}
               <span class="small">${esc((sess.writers || []).join(', '))}</span>
             </div>
             <div class="hero-actions">
@@ -1478,7 +1483,7 @@ function viewDecisions() {
           <div class="card-head">
             <div style="display:flex;align-items:baseline;gap:0.45rem;flex-wrap:wrap">
               <code>${esc(d.id)}</code>
-              <strong>${esc(d.title)}</strong>
+              <strong>${esc(d.title)}</strong> ${noteButton('decision:'+d.id,d.title)}
               <span class="small">${esc(d.category)} · ${esc(d.proposed_by || 'Room')}</span>
             </div>
             <div class="hero-actions">
@@ -1551,8 +1556,7 @@ function viewComparison(requested) {
     <div class="hero-actions"><a class="btn" href="#scripts">All scripts</a><a class="btn btn-primary" href="#episode/${pilot.id}/${selected.id}">Return to scene</a></div></div>
     <div class="byline">
       <label>Jump to <select id="compare-jump" style="max-width:78vw"><option value="">All 41 scenes</option>${pilot.scenes.map(scene=>`<option value="${scene.id}" ${requested && scene===selected?'selected':''}>${esc(scene.act)} · ${esc(scene.title)}</option>`).join('')}</select></label>
-      <label class="btn btn-sm">Load archived transcript<input hidden id="compare-file" type="file" accept=".html"></label>
-      <span class="small" role="status" id="compare-notice">${transcriptLines.length?'Transcript loaded for this tab.':'Choose pilot-transcript.html to read dialogue in this tab. The file stays on your device.'}</span>
+      ${hosted ? `<span class="small">${references?'Breaking Bad Wiki contributors · Archived dialogue and act recaps':'Archive unavailable · showing scene summaries'}</span>` : `<label class="btn btn-sm">Load archived transcript<input hidden id="compare-file" type="file" accept=".html"></label><span id="compare-notice" class="small">${transcriptLines.length?'Loaded in this tab':'Choose pilot-transcript.html'}</span>`}
     </div>
     <div id="compare-body">${pilot.scenes.map((scene,i)=>{
       const beats=scene.riffs.filter(r=>r.status==='incorporated');
@@ -1562,12 +1566,15 @@ function viewComparison(requested) {
         <a href="#episode/${pilot.id}/${scene.id}">Write here</a></div>
         <div class="grid-2">
           <div class="card"><div class="kicker">${lines.length?'Transcript':'Original scene'} · ${esc(scene.place)}</div>
-          ${lines.length?lines.map(l=>`<p>${esc(l.text)}</p>`).join(''):`<p>${esc(scene.summary)}</p>`}</div>
+          ${references?recap(scene):''}
+          ${noteButton('scene:'+scene.id,scene.title,scene.summary,'Scene notes')}
+          ${lines.length?dialogue(scene):`<p>${esc(scene.summary)}</p>`}</div>
           <div class="card"><div class="kicker">Reviewed draft</div>
-          ${beats.map(r=>`<strong>${esc(r.title)}</strong><p>${esc(r.beat)}</p><small>${esc(r.author||'Room archive')} · edited by ${esc(r.editor)}</small>`).join('')||'<span class="muted">No incorporated writing yet.</span>'}</div>
+          ${beats.map(r=>`<strong>${esc(r.title)}</strong><p>${esc(r.beat)}</p>${noteButton('riff:'+r.id,r.title,r.beat)}<small>${esc(r.author||'Room archive')} · edited by ${esc(r.editor)}</small>`).join('')||'<span class="muted">No incorporated writing yet.</span>'}</div>
         </div></article>`;
     }).join('')}</div>`;
   document.getElementById('compare-jump').onchange=e=>location.hash='#scripts/pilot/'+e.target.value;
+  if(hosted)return;
   document.getElementById('compare-file').onchange=async e=>{
     const file=e.target.files[0];
     if (!file) return;
@@ -1597,14 +1604,14 @@ function viewScripts() {
         <article class="item-row">
           <div class="card-head">
             <div style="display:flex;align-items:baseline;gap:0.5rem;flex-wrap:wrap">
-              <strong>${esc(sc.title)}</strong>
+              <strong>${esc(sc.title)}</strong> ${noteButton('script:'+escapeId(sc.rel_path),sc.title)}
               <code>${esc(sc.rel_path)}</code>
             </div>
             ${sc.review_id ? `<a class="btn btn-sm" href="${hosted ? publicBuild : ''}review.html#${esc(sc.review_id)}">Side-by-Side Review</a>` : ''}
           </div>
           <details ${i === 0 ? 'open' : ''}>
             <summary>Read screenplay</summary>
-            <div style="margin-top:0.5rem">${renderFountain(sc.content)}</div>
+            <div data-script="${escapeId(sc.rel_path)}" style="margin-top:0.5rem">${renderFountain(sc.content)}</div>
           </details>
         </article>
       `).join('') || '<div class="item-row muted">No scripts yet.</div>'}
@@ -1625,15 +1632,21 @@ function route() {
 
   if (section === 'episode' && param) viewEpisodeDetail(param, scene);
   else if (activeTab === 'episodes') viewEpisodes();
-  else if (activeTab === 'casting') viewCasting();
-  else if (activeTab === 'gags') viewGagsAndLore();
+  else if (activeTab === 'casting') {if(param){state.castStatus=state.castSearch='';} viewCasting();}
+  else if (activeTab === 'gags') { if(['bible','world','genesis','gags'].includes(param))state.loreSub=param; viewGagsAndLore(); }
   else if (activeTab === 'sessions') viewSessions();
   else if (activeTab === 'decisions') { if (param) state.decStatus=''; viewDecisions(); }
   else if (section==='scripts' && param==='pilot') viewComparison(scene);
   else if (activeTab === 'scripts') viewScripts();
   else viewDashboard();
 
+  annotateSections();
+  paintFeed();
   window.scrollTo(0, 0);
+  if(section==='casting'&&param){
+    const cast=document.getElementById('cast-'+param);
+    if(cast){cast.querySelector('details').open=true;cast.scrollIntoView({block:'center'});}
+  }
   if (param && ['decisions','sessions'].includes(section)) {
     const row=document.getElementById(section+'-'+param);
     if (row) { row.querySelector('details').open=true; row.scrollIntoView(); }
@@ -1643,9 +1656,8 @@ function route() {
   }
 }
 
-if (liveRoom && (hosted || ROOM_MODE==='local' || sessionStorage.getItem('pilotKey'))) roomRequest({action:'read'});
-window.addEventListener('hashchange', route);
-route();
+/*COMMUNITY_js*/
+bootRoom();
 </script>
 </body>
 </html>
