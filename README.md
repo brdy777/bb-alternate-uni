@@ -1,24 +1,23 @@
 # Breaking Bad Alternate Universe · Writers' Room
 
-A collaborative, **Git-backed writers' room user space** for building the *Breaking Bad* Alternate Universe parody — starting from a complete 62-episode *Breaking Bad* backbone template, riffing wild recasts, running gags, and AU lore, filling every gap, and locking final Fountain scripts.
+## [Open the live Writers' Room](https://bb-alternate-uni-room.mikale-3406.chatgpt.site/)
 
-**Write as a guest.** Submit Pilot riffs with a display name. Reviewers use a private room code to accept and incorporate writing. No account or installation is required.
+Build the *Breaking Bad* Alternate Universe parody together. Browse all 62 episode outlines and try the full writing workflow in the Pilot.
 
----
+**Guests only need a display name** to submit a riff or propose a change. Reviewers use the private room code to approve changes and incorporate riffs. No account, installation or file upload is required.
 
-[Open the Pilot workspace](https://bb-alternate-uni-room.mikale-3406.chatgpt.site/#episode/bb-s01e01/pilot-breakfast) · [How to contribute](CONTRIBUTING.md) · [Sync and review](docs/WRITING.md)
+[Start at the Pilot breakfast scene](https://bb-alternate-uni-room.mikale-3406.chatgpt.site/#episode/bb-s01e01/pilot-breakfast) · [How to contribute](CONTRIBUTING.md) · [Sync and review](docs/WRITING.md)
 
-## Jump Right In (Quick Actions)
+## Inside the room
 
-- 🎬 **[Browse all 62 Breaking Bad Episode Templates (`episodes/`)](episodes/README.md)** — Pick any episode (`S01E01`–`S05E16`) and click **✏️ Edit** to slot in parody beats or scratchpad riffs!
-- 🎭 **[Edit the Master Casting Board (`lore/casting-board.md`)](lore/casting-board.md)** — All 37+ recasted characters (Ged, Bradymac, AI, + room for your picks).
-- 😂 **[Track Running Gags & Props (`lore/running-gags.md`)](lore/running-gags.md)** — Walt Jr. Cavill/Momoa swap, Verne Troyer garage finale, Kuby's fake magic wand, Seagal's mumbling Gomez, Nicolas Cage's Hector bell, and more.
-- 📓 **[Start a New Riffing Session (`sessions/`)](sessions/README.md)** — One new file per brainstorm = zero merge conflicts! ([Create a new session file directly on GitHub](https://github.com/brdy777/bb-alternate-uni/new/main/sessions?filename=2026-12-16-new-riff-session.md))
-- ⚖️ **[Vote on Open Parody Decisions (`decisions/`)](decisions/README.md)** — Track major canon choices (`riffing` → `proposed` → `locked` or `alternate`).
-- 📝 **[Read & Write Fountain Scripts (`parody/`)](parody/README.md)** — Draft scenes right alongside the original *Breaking Bad* beats.
-- 💡 **[Pitch Without Touching Files (GitHub Forms)](https://github.com/brdy777/bb-alternate-uni/issues/new/choose)** — Submit a gag, recast, lore idea, or raw session log via a 3-box web form!
+- [Episodes](https://bb-alternate-uni-room.mikale-3406.chatgpt.site/#episodes) — Pick a scene in the Pilot to read the original beat and pitch a riff.
+- [Casting](https://bb-alternate-uni-room.mikale-3406.chatgpt.site/#casting) — Browse characters and proposed recasts.
+- [Gags & Lore](https://bb-alternate-uni-room.mikale-3406.chatgpt.site/#gags/gags) — Propose edits, place a gag in a Pilot scene and trace it back to its source.
+- [Sessions](https://bb-alternate-uni-room.mikale-3406.chatgpt.site/#sessions) — Read the original notes and see what came out of each session.
+- [Decisions](https://bb-alternate-uni-room.mikale-3406.chatgpt.site/#decisions) — Check which ideas are still open and which are settled.
+- [Scripts](https://bb-alternate-uni-room.mikale-3406.chatgpt.site/#scripts) — Read and compare drafts.
 
----
+Contributors who prefer GitHub can use the [issue forms](https://github.com/brdy777/bb-alternate-uni/issues/new/choose) or browse the repository below.
 
 ## How the Writing Process Works
 
@@ -53,9 +52,11 @@ A collaborative, **Git-backed writers' room user space** for building the *Break
 
 ---
 
-## Interactive Writers' Room Hub (Static Site — Local & GitHub Pages)
+## Optional tools for maintainers
 
-The repo includes a zero-backend static web hub (`build/index.html`) with a 62-episode progress board, character-filtered episode browser, casting room, gag tracker, Fountain script reader, and built-in **New Riff Session / Decision composers** that open pre-filled directly on GitHub!
+The [publishing workflow](.github/workflows/writers-room.yml) validates pull requests and publishes the interface after changes to `main`. The [live Writers' Room](https://bb-alternate-uni-room.mikale-3406.chatgpt.site/) connects that interface to shared submissions, reviews and discussion. A local build previews the interface only.
+
+### Organize session notes
 
 Raw chat logs, plain text, JSON, local HTML, or public HTTP(S) planning pages can
 be synthesized into a repository session file. Use the **Preview organized notes**
@@ -87,10 +88,6 @@ This validates all 62 episode templates, decisions, reviews, and scripts, and bu
 - `build/index.html` — Full **Writers' Room Hub**
 - `build/review.html` — Side-by-side scene reviews
 - `build/continuity.html` — 62-episode continuity map
-
-### Auto-Published Live Site (GitHub Pages)
-
-[`.github/workflows/writers-room.yml`](.github/workflows/writers-room.yml) validates every PR and automatically publishes the live Writers' Room Hub to GitHub Pages whenever anyone commits to `main`. To activate it once on GitHub: open **Settings → Pages → Source: GitHub Actions**.
 
 ---
 
