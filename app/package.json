@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "prepare:assets": "node scripts/prepare.mjs",
-    "test": "node --test ../tests/private_room.test.mjs",
+    "test": "cd .. && node --test tests/*.test.js tests/*.test.mjs",
     "dev": "npm run prepare:assets && npx wrangler dev",
     "deploy": "npm run prepare:assets && npx wrangler deploy",
     "db:migrate:local": "npx wrangler d1 migrations apply DB --local",

@@ -34,7 +34,11 @@ async function editorial(db,input,body,editor) {
     if(action==='decline'){body.label=p.record.title;return;}
     if((latest?.seq||0)>p.seq && input.reconciled!==true)return bad('Review the newer version before merging.',409);
   }
-  const r=input.record;
+  if(!body.record)return prepareRecord(input.record,body);
+}
+
+function prepareRecord(r,body){
+  const seed=boardSeed;
   if(!r||typeof r!=='object')return bad('Missing record.');
   if(typeof r.source!=='string'||(r.source&&!Object.hasOwn(seed.passages,r.source)))return bad('Select a valid source.');
   if(!Array.isArray(r.slots)||r.slots.length>129||r.slots.some(x=>typeof x!=='string'||!Object.hasOwn(seed.slots,x)))

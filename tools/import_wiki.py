@@ -5,6 +5,7 @@ import json
 import re
 import sqlite3
 from contextlib import closing
+from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -62,33 +63,51 @@ def references(wikitext):
                 yield "file", target.replace("_", " ")
 
 
+def revision_key(item):
+    timestamp = datetime.fromisoformat(item.findtext("{*}timestamp", "").replace("Z", "+00:00"))
+    return timestamp, int(item.findtext("{*}id", ""))
+
+
 def load_xml(source, connection):
     events = ET.iterparse(source, events=("start", "end"))
     _, root = next(events)
     if not re.fullmatch(r"\{https?://www\.mediawiki\.org/xml/export-[\d.]+/\}mediawiki", root.tag):
         raise ValueError("Expected a MediaWiki XML export")
+    namespace = root.tag.partition("}")[0] + "}"
     base = None
+    depth = 1
     for event, element in events:
-        if event != "end":
+        if event == "start":
+            depth += 1
             continue
-        if element.tag == root.tag.replace("}mediawiki", "}siteinfo"):
+        depth -= 1
+        if depth != 1:
+            continue
+        if element.tag == namespace + "siteinfo":
+            if base is not None:
+                raise ValueError("The export contains more than one siteinfo element")
             base = element.findtext("{*}base")
-            if not base or urlsplit(base).hostname not in WIKI_HOSTS:
+            url = urlsplit(base or "")
+            if url.scheme not in {"http", "https"} or url.hostname not in WIKI_HOSTS:
                 raise ValueError("Expected an export from the English Breaking Bad Wiki")
-            root.remove(element)
-        elif element.tag == root.tag.replace("}mediawiki", "}page"):
+        elif element.tag == namespace + "page":
+            title = element.findtext("{*}title")
+            if not title or not title.strip():
+                raise ValueError("A wiki page is missing its title")
             revisions = element.findall("{*}revision")
             if not revisions:
-                raise ValueError(f"Page has no revisions: {element.findtext('{*}title')}")
-            revision = max(revisions, key=lambda item: (
-                item.findtext("{*}timestamp"), int(item.findtext("{*}id"))
-            ))
-            page_id = int(element.findtext("{*}id"))
+                raise ValueError(f"Page has no revisions: {title}")
+            try:
+                revision = max(revisions, key=revision_key)
+                page_id = int(element.findtext("{*}id", ""))
+                page_namespace = int(element.findtext("{*}ns", ""))
+            except (TypeError, ValueError) as error:
+                raise ValueError(f"Invalid page or revision metadata for {title}: {error}") from error
             redirect = element.find("{*}redirect")
             content = revision.find("{*}text")
             wikitext = content.text if content is not None and "deleted" not in content.attrib else None
             record = (
-                page_id, int(element.findtext("{*}ns")), element.findtext("{*}title"),
+                page_id, page_namespace, title,
                 int(revision.findtext("{*}id")), revision.findtext("{*}timestamp"),
                 redirect.get("title") if redirect is not None else None, wikitext,
             )
@@ -105,7 +124,7 @@ def load_xml(source, connection):
                 "INSERT INTO page_references VALUES (?, ?, ?)",
                 ((page_id, kind, target) for kind, target in sorted(set(references(wikitext or "")))),
             )
-            root.remove(element)
+        root.remove(element)
     if not base or not connection.execute("SELECT 1 FROM pages LIMIT 1").fetchone():
         raise ValueError("The export does not contain wiki pages")
     return base
@@ -160,6 +179,24 @@ def read_review_evidence(lineage):
         return metadata, episode_pages(connection, lineage)
 
 
+def read_import_metadata():
+    if not DATABASE.is_file():
+        return {}
+    with closing(sqlite3.connect(f"{DATABASE.as_uri()}?mode=ro", uri=True)) as connection:
+        return dict(connection.execute("SELECT key, value FROM metadata"))
+
+
+def snapshot_meta(digest):
+    return f'<meta name="wiki-snapshot" content="{digest}">'
+
+
+def matches_snapshot(path, digest):
+    if not path.is_file():
+        return False
+    with path.open(encoding="utf-8") as stream:
+        return snapshot_meta(digest) in stream.read(256)
+
+
 def coverage_report(connection, lineage):
     metadata = dict(connection.execute("SELECT key, value FROM metadata"))
     episodes = episode_pages(connection, lineage)
@@ -203,14 +240,9 @@ def coverage_report(connection, lineage):
     return "\n".join(lines) + "\n", total, len(episodes)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("xml", type=Path, help="Path to the extracted MediaWiki XML")
-    parser.add_argument("--scope", required=True, choices=("bulk-snapshot", "selected-pages"),
-                        help="Describe the source of this export")
-    args = parser.parse_args()
+def import_archive(path, scope):
     lineage = json.loads((ROOT / "original" / "lineage.json").read_text(encoding="utf-8"))
-    with args.xml.open("rb") as source:
+    with path.open("rb") as source:
         digest = sha256()
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
             digest.update(chunk)
@@ -222,14 +254,26 @@ def main():
                 connection.executescript(SCHEMA)
                 base = load_xml(source, connection)
                 connection.executemany("INSERT INTO metadata VALUES (?, ?)", (
-                    ("wiki_base", base), ("scope", args.scope), ("sha256", digest.hexdigest()),
+                    ("wiki_base", base), ("scope", scope), ("sha256", digest.hexdigest()),
                 ))
                 report, total, matched = coverage_report(connection, lineage)
             pending.replace(DATABASE)
     REPORT.parent.mkdir(exist_ok=True)
     REPORT.write_text(report, encoding="utf-8")
-    print(f"Imported {total:,} pages ({args.scope}); matched {matched} of {len(lineage['installments'])} installments.")
+    print(f"Imported {total:,} pages ({scope}); matched {matched} of {len(lineage['installments'])} installments.")
     print(f"Coverage report: {REPORT.relative_to(ROOT)}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("xml", type=Path, help="Path to the extracted MediaWiki XML")
+    parser.add_argument("--scope", required=True, choices=("bulk-snapshot", "selected-pages"),
+                        help="Describe the source of this export")
+    args = parser.parse_args()
+    try:
+        import_archive(args.xml, args.scope)
+    except (ET.ParseError, OSError, sqlite3.Error, ValueError) as error:
+        parser.exit(1, f"error: {error}\n")
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from import_wiki import DATABASE, ROOT, credit_pairs
+from import_wiki import DATABASE, ROOT, credit_pairs, matches_snapshot, snapshot_meta
 from wiki_index import episode_label
 
 
@@ -128,26 +128,44 @@ class Catalog:
         return key
 
     def index_pages(self):
-        for title, (_, revision, body) in self.pages.items():
+        continuity = json.loads((ROOT / "original/continuity.json").read_text(encoding="utf-8"))
+        curated = {row["page_id"]: key for key, row in continuity.items()}
+        # Give pinned pages priority when another article reports the same slot.
+        pages = sorted(self.pages.items(), key=lambda item: (item[1][0] not in curated, item[1][0]))
+        for title, (page_id, revision, body) in pages:
             label = episode_label(title, body)
-            if label:
+            pinned = curated.get(page_id)
+            if not label and not pinned:
+                continue
+            if pinned:
+                key = pinned
+                label = "Breaking Bad · " + key[3:].upper()
+            elif label == "El Camino":
                 key = "el-camino"
-                if label != "El Camino":
-                    show, slot = label.split(" · ")
-                    key = ("bb-" if show == "Breaking Bad" else "bcs-") + slot.lower()
-                self.installments[title] = self.add(key, "Episode", f"{label} · {title}", "", title, revision)
-            elif INFOBOX.search(body):
+            else:
+                show, slot = label.split(" · ")
+                key = (("bb-" if show == "Breaking Bad" else "bcs-") + slot.lower()
+                       if re.fullmatch(r"S\d+E\d+", slot) else f"episode-page-{page_id}")
+            if key in self.nodes:
+                self.issues.append((key, f"Another wiki article reports this episode slot: {title}"))
+                key = f"episode-page-{page_id}"
+            self.installments[title] = self.add(key, "Episode", f"{label} · {title}", "", title, revision)
+            if label.endswith(" · Check episode number"):
+                self.issues.append((key, "Wiki infobox is missing a season or episode number"))
+
+        for title, (_, _, body) in pages:
+            if title not in self.installments and INFOBOX.search(body):
                 self.entity(title)
 
         for title, key in self.installments.items():
             _, revision, body = self.pages[title]
             for number, (actor, role) in enumerate(sorted(credit_pairs(body)), 1):
                 # The Teacher credit links to the school, which is also a separate location record.
-                role_key = self.entity(role, "Character")
-                if actor == "Holly Rice" and "[[J. P. Wynne High School|Teacher]]" in body:
-                    role = "Teacher"
+                if role == "Teacher" and "[[J. P. Wynne High School|Teacher]]" in body:
                     role_key = self.add(f"{key}-teacher", "Character", role, "School assembly", title, revision)
                     self.issues.append((role_key, "Role label links to a location. Verify the Teacher credit."))
+                else:
+                    role_key = self.entity(role, "Character")
                 credit = self.add(f"{key}-credit-{number}", "Appearance", f"{actor} as {role}",
                                   self.nodes[key][1], title, revision)
                 self.edge(credit, "In", key)
@@ -211,37 +229,61 @@ class Catalog:
                     self.edge(relationship, "From", key)
                     self.edge(relationship, field, other)
 
-    def media(self, db):
-        files = dict(db.execute("SELECT page_id,revision_id FROM pages WHERE namespace=6"))
+    def media(self, db, inventory=None):
+        files = {title.partition(":")[2].replace("_", " "): (page_id, revision)
+                 for page_id, title, revision in db.execute(
+                     "SELECT page_id,title,revision_id FROM pages WHERE namespace=6 AND redirect IS NULL")}
         by_name = {}
-        with (BUILD / "wiki-media.csv").open(encoding="utf-8-sig", newline="") as stream:
-            for index, row in enumerate(csv.DictReader(stream), 1):
-                page = int(row["Page ID"]) if row["Page ID"] else None
-                title = row["Filename"].replace("_", " ")
-                info = f"{row['Archive log']} · {row['Wiki categories']} · {row['Listed SHA-1']}"
-                key = self.add(f"file-{index}", "Media", title, info, "File:" + title, files.get(page))
-                by_name[title] = key
-                if page is None:
-                    self.issues.append((key, "No wiki file description matched"))
-                for subject in row["Wiki categories"].split(" | "):
-                    name = re.sub(r"^(Images|Videos) of ", "", subject)
-                    if name != subject and name in self.pages:
-                        self.edge(key, "Category subject", self.entity(name))
+
+        def wiki_file(title):
+            if title not in by_name and title in files:
+                page, revision = files[title]
+                by_name[title] = self.add(f"wiki-file-{page}", "Media", title,
+                                          "Wiki file description", "File:" + title, revision)
+            return by_name.get(title)
+
+        if inventory is not None:
+            with inventory.open(encoding="utf-8-sig", newline="") as stream:
+                reader = csv.DictReader(stream)
+                required = {"Filename", "Page ID", "Archive log", "Wiki categories", "Listed SHA-1"}
+                if not required.issubset(reader.fieldnames or []):
+                    raise ValueError(f"Missing columns in {inventory}")
+                for row in reader:
+                    title = row["Filename"].strip().replace("_", " ")
+                    if not title or title in by_name:
+                        raise ValueError(f"Missing or duplicate filename in {inventory} line {reader.line_num}")
+                    page = int(row["Page ID"]) if row["Page ID"] else None
+                    file_page, revision = files.get(title, (None, None))
+                    info = f"{row['Archive log']} · {row['Wiki categories']} · {row['Listed SHA-1']}"
+                    key = self.add(f"file-{reader.line_num - 1}", "Media", title, info, "File:" + title,
+                                   revision if page == file_page else None)
+                    by_name[title] = key
+                    if page is None or page != file_page:
+                        self.issues.append((key, "No wiki file description matched this inventory row"))
+                    for subject in row["Wiki categories"].split(" | "):
+                        name = re.sub(r"^(Images|Videos) of ", "", subject)
+                        if name != subject and name in self.pages:
+                            self.edge(key, "Category subject", self.entity(name))
         for title, target in db.execute("""
             SELECT p.title,r.target FROM page_references r JOIN pages p USING(page_id)
             WHERE p.namespace=0 AND p.redirect IS NULL AND r.kind='file'
         """):
-            if target in by_name and (title in self.installments or INFOBOX.search(self.pages[title][2])):
-                self.edge(self.entity(title), "References file", by_name[target])
+            if title in self.installments or INFOBOX.search(self.pages[title][2]):
+                key = wiki_file(target)
+                if key:
+                    self.edge(self.entity(title), "References file", key)
         lineage = json.loads((ROOT / "original/lineage.json").read_text(encoding="utf-8"))
         people = {item["id"]: item["name"] for item in lineage["characters"] + lineage["performers"]}
         curated = json.loads((ROOT / "media/wiki-photos.json").read_text(encoding="utf-8"))
         for row in curated["photos"]:
             key = self.add(row["id"], "Photo reference", row["file"], row["verification"], "media/wiki-photos.json")
-            if row["file"] in by_name:
-                self.edge(key, "Archive filename match", by_name[row["file"]])
+            title = row["file"].replace("_", " ")
+            match = wiki_file(title)
+            if match:
+                label = "Archive filename match" if match.startswith("file-") else "Wiki filename match"
+                self.edge(key, label, match)
             else:
-                self.issues.append((key, "Photo filename missing from archive inventory"))
+                self.issues.append((key, "No matching file description or inventory row"))
             for identifier in row["characters"] + row["performers"]:
                 self.edge(key, "Unverified subject", self.entity(people[identifier]))
 
@@ -324,7 +366,10 @@ class Catalog:
                 description = " · ".join(decision[field] for field in ("type", "status", "reason", "check"))
                 key = self.add(decision["id"], "Decision", decision["choice"], description,
                                path.relative_to(ROOT).as_posix() + " · " + decision["source"])
-                self.edge(key, "Review episode", installment)
+                if installment in self.installments.values():
+                    self.edge(key, "Review episode", installment)
+                else:
+                    self.issues.append((key, f"Review episode missing from this export: {installment}"))
                 for character in anchor["characters"]:
                     self.edge(key, "Review role", self.entity(roles[character], "Character"))
                 if installment in ("bb-s05e09", "bb-s01e01"):
@@ -356,10 +401,11 @@ class Catalog:
                 else:
                     self.issues.append((installment, f"Missing follow-up {later}"))
 
-    def save(self, path):
+    def save(self, path, digest):
         with closing(sqlite3.connect(path)) as db, db:
             db.executescript("""
                 PRAGMA foreign_keys=ON;
+                CREATE TABLE metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
                 CREATE TABLE records (
                     id TEXT PRIMARY KEY, kind TEXT, title TEXT, detail TEXT,
                     source TEXT, revision_id INTEGER
@@ -372,6 +418,7 @@ class Catalog:
                 CREATE TABLE issues (record_id TEXT REFERENCES records, note TEXT);
                 CREATE VIRTUAL TABLE search USING fts5(id UNINDEXED, kind, title, detail);
             """)
+            db.execute("INSERT INTO metadata VALUES ('source_sha256', ?)", (digest,))
             db.executemany("INSERT INTO records VALUES(?,?,?,?,?,?)",
                            ((key, *row) for key, row in self.nodes.items()))
             db.executemany("INSERT INTO links VALUES(?,?,?)", sorted(self.edges))
@@ -381,13 +428,28 @@ class Catalog:
                 raise ValueError("Catalog integrity check failed")
 
 
+def catalog_episodes(digest):
+    """Return the episode anchors for a catalog built from this exact export."""
+    if not CATALOG.is_file() or not matches_snapshot(BUILD / "catalog.html", digest):
+        return None
+    with closing(sqlite3.connect(f"{CATALOG.as_uri()}?mode=ro", uri=True)) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE name='metadata'").fetchone():
+            return None
+        if not db.execute("SELECT 1 FROM metadata WHERE key='source_sha256' AND value=?", (digest,)).fetchone():
+            return None
+        return {key for (key,) in db.execute("SELECT id FROM records WHERE kind='Episode'")}
+
+
 def main():
+    inventory = BUILD / "wiki-media.csv"
+    if not inventory.is_file():
+        inventory = None
     with closing(sqlite3.connect(f"{DATABASE.as_uri()}?mode=ro", uri=True)) as db:
         graph = Catalog(db)
         graph.index_pages()
         graph.timelines()
         graph.relationships()
-        graph.media(db)
+        graph.media(db, inventory)
         digest = db.execute("SELECT value FROM metadata WHERE key='sha256'").fetchone()[0]
     rows = graph.pitches()
     graph.decisions()
@@ -397,10 +459,12 @@ def main():
     report = [
         "# Local continuity catalog", "", "[Browse the catalog](catalog.html)", "",
         f"Input XML SHA-256 · {digest}", "",
+        ("Media sources · archive inventory and wiki file descriptions" if inventory
+         else "Media source · wiki file descriptions"), "",
         "Wiki summary paragraphs follow the order on each episode page. They approximate screen order. "
         "Story dates are fan estimates and may span flashbacks. Question marks flag keyword matches for review. "
-        "Infobox relationships are directional and may span the whole story. A media link shows a category or reference, "
-        "with the archive's file status recorded separately.", "",
+        "Infobox relationships are directional and may span the whole story. Media links show category or filename "
+        "references. Archive file status appears where inventory data is available.", "",
         "The casting notes retain Ged, Bradymac and AI suggestions. Possible beat placements and downstream checks "
         "are editorial suggestions. Prop cues use literal terms and may match unrelated objects. "
         "Screen order, knowledge and continuity notes reflect editorial interpretations. "
@@ -418,13 +482,19 @@ def main():
     ]
     data = json.dumps([graph.nodes, sorted(graph.edges), graph.issues], ensure_ascii=False).replace("<", r"\u003c")
     template = Path(__file__).with_name("catalog.template.html").read_text(encoding="utf-8")
-    with TemporaryDirectory(dir=DATABASE.parent) as directory:
-        temp = Path(directory)
-        graph.save(temp / CATALOG.name)
-        (temp / "catalog.html").write_text(template.replace("/*RECORDS*/", data), encoding="utf-8")
-        (temp / "catalog-coverage.md").write_text("\n".join(report), encoding="utf-8")
-        for dest in (CATALOG, BUILD / "catalog.html", BUILD / "catalog-coverage.md"):
-            (temp / dest.name).replace(dest)
+    charset = '<meta charset="utf-8">'
+    template = template.replace(charset, charset + "\n" + snapshot_meta(digest), 1)
+    BUILD.mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=CATALOG.parent) as database_tmp, TemporaryDirectory(dir=BUILD) as build_tmp:
+        database = Path(database_tmp) / CATALOG.name
+        html = Path(build_tmp) / "catalog.html"
+        coverage = Path(build_tmp) / "catalog-coverage.md"
+        graph.save(database, digest)
+        html.write_text(template.replace("/*RECORDS*/", data), encoding="utf-8")
+        coverage.write_text("\n".join(report), encoding="utf-8")
+        html.replace(BUILD / html.name)
+        coverage.replace(BUILD / coverage.name)
+        database.replace(CATALOG)
     print("\n".join(report))
 
 

@@ -1,6 +1,7 @@
 """Shared rules for the Markdown board and the Writers' Room."""
 import json
 import re
+from pathlib import Path
 
 STARTED = {"outlined", "drafting", "locked"}
 STAGES = STARTED | {"template", "riffing"}
@@ -10,7 +11,10 @@ RIFF_STATES = {"proposed", "discussing", "changes-requested", "saved", "declined
 
 def records(folder):
     for path in sorted(folder.glob("*.json")):
-        rows = json.loads(path.read_text(encoding="utf-8"))
+        try:
+            rows = json.loads(path.read_text(encoding="utf-8"))
+        except (ValueError, OSError) as error:
+            raise ValueError(f"Could not read writing records in {path}: {error}") from error
         if not isinstance(rows, list):
             raise ValueError(f"Expected a list in {path}")
         for row in rows:
@@ -59,7 +63,10 @@ def attach_writing(root, episodes):
         validate(riff, path, ("id", "scene", "title", "idea", "source", "status"))
         if riff["scene"] not in scenes or riff["status"] not in RIFF_STATES:
             raise ValueError(f"Invalid scene or status for {riff['id']}")
-        source = (root / riff["source"]).resolve()
-        if not source.is_relative_to(root.resolve()) or not source.is_file():
+        source_path = Path(riff["source"])
+        source = (root / source_path).resolve()
+        if source_path.is_absolute() or not source.is_relative_to(root.resolve()) or not source.is_file():
             raise ValueError(f"Invalid source for {riff['id']}")
+        if "author" in riff and (not isinstance(riff["author"], str) or not riff["author"].strip()):
+            raise ValueError(f"Invalid writer credit for {riff['id']}")
         scenes[riff["scene"]]["riffs"].append(riff)

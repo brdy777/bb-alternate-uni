@@ -3,7 +3,7 @@
  * Uses only Web Crypto API (works natively in Cloudflare Workers and Node 20+).
  */
 
-import { ROLES, normalizeLogin } from './reducer.mjs';
+import { ROLES, isValidGitHubLogin, normalizeLogin } from './reducer.mjs';
 
 export const SESSION_COOKIE = 'bb_room_session';
 export const STATE_COOKIE = 'bb_oauth_state';
@@ -26,8 +26,12 @@ function fromBase64Url(str) {
   return bytes;
 }
 
+export function hasSessionSecret(secret) {
+  return typeof secret === 'string' && secret.length >= 16;
+}
+
 async function importHmacKey(secret) {
-  if (!secret || secret.length < 16) {
+  if (!hasSessionSecret(secret)) {
     throw new Error('SESSION_SECRET must be configured (minimum 16 characters).');
   }
   return crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [
@@ -44,16 +48,17 @@ export async function signToken(payload, secret) {
 }
 
 export async function verifyToken(token, secret) {
-  if (!token || typeof token !== 'string' || !token.includes('.')) return null;
-  const [body, sigPart] = token.split('.');
-  if (!body || !sigPart) return null;
+  if (typeof token !== 'string') return null;
+  const parts = /^([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]{43})$/.exec(token);
+  if (!parts || parts[0] !== token) return null;
+  const [, body, sigPart] = parts;
   try {
     const key = await importHmacKey(secret);
     const sig = fromBase64Url(sigPart);
     const ok = await crypto.subtle.verify('HMAC', key, sig, encoder.encode(body));
     if (!ok) return null;
     const payload = JSON.parse(decoder.decode(fromBase64Url(body)));
-    if (!payload || typeof payload.exp !== 'number' || payload.exp < Math.floor(Date.now() / 1000)) {
+    if (!payload || !Number.isSafeInteger(payload.exp) || payload.exp <= Math.floor(Date.now() / 1000)) {
       return null;
     }
     return payload;
@@ -63,7 +68,7 @@ export async function verifyToken(token, secret) {
 }
 
 export function parseCookies(cookieHeader) {
-  const map = {};
+  const map = Object.create(null);
   if (!cookieHeader) return map;
   for (const part of cookieHeader.split(';')) {
     const idx = part.indexOf('=');
@@ -83,12 +88,12 @@ export function buildCookie(name, value, { maxAge, secure = true } = {}) {
 }
 
 export function parseAdminLogins(env) {
-  const raw = env.ADMIN_GITHUB_LOGINS || 'brdy777';
+  const raw = env.ADMIN_GITHUB_LOGINS ?? 'brdy777';
   return new Set(
     raw
       .split(/[,\s]+/)
       .map(normalizeLogin)
-      .filter(Boolean),
+      .filter(isValidGitHubLogin),
   );
 }
 
@@ -97,8 +102,8 @@ export function parseAdminLogins(env) {
  * so revocations and role changes apply immediately on the next request.
  */
 export async function resolveMember(env, login) {
+  if (typeof login !== 'string' || !isValidGitHubLogin(login)) return null;
   const norm = normalizeLogin(login);
-  if (!norm) return null;
   const admins = parseAdminLogins(env);
   let row = null;
   if (env.DB) {

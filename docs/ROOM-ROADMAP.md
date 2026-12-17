@@ -44,3 +44,21 @@ The build on GitHub does not have the ignored SQLite database, image archives or
 - [ ] Compare the separate dev checkout’s unfinished private-room implementation before integrating any of it. Preserve its files and existing branch history.
 - [ ] Test keyboard navigation, long titles, multiple authors and blocked external sources at phone, laptop and wide desktop widths. Test two simultaneous writers, wrong and expired codes, GitHub outages and duplicate deliveries.
 - [ ] Check the live queue, commit on main, generated Pages view and hosted view independently. Scheduled imports can be delayed. Show the last confirmed stage and time. Expand to the next episode only after the Pilot checks pass.
+
+## 5. Reliability review · ready for deployment verification
+
+This pass strengthens the existing Pilot and private-room implementations without advancing the creative outline or changing canon. The public guest room and invite-only Worker remain separate deployments.
+
+- Reject conflicting saves without overwriting another writer's work; acknowledge the event actually recorded and retain unsubmitted drafts on refresh or failed requests.
+- Preserve historical event identities during replay, treat exact retries as acknowledgments, validate batches before replacing files, and stop private Git synchronization when the target repository is public or cannot be verified.
+- Validate the generated browser script and Worker asset bundle in CI, exercise all regression tests, and isolate pull-request validation from deployment jobs.
+- Keep archived source ranges, session metadata and optional offline catalog references consistent with their source revisions.
+
+These checks are local or mocked until the deployed services are exercised. Before release:
+
+- [ ] Run the updated public Worker against its existing D1 database; verify activity retries, duplicate deliveries, queue imports, and reviewer access.
+- [ ] Run the private Worker against a test D1 database and a private repository; verify OAuth, membership revocation, two simultaneous writers, an offline retry, and GitHub sync acknowledgments.
+- [ ] Open the generated and deployed room at narrow and wide screen sizes; use keyboard-only navigation and check that an unsubmitted draft survives a refresh.
+- [ ] Rebuild optional archived dialogue and catalog files with the licensed local source archive, and verify the revised scene ranges.
+
+Do not enable private event export on the public repository, change repository visibility, or deploy a Worker as a side effect of reviewing this branch.

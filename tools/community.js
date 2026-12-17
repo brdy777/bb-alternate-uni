@@ -22,8 +22,8 @@ async function shared(action,fields={},code=''){
   const response=await fetch('/api/activity',{method:'POST',headers:{'Content-Type':'application/json',
     'X-Room-Device':browserKey,...(code?{'X-Pilot-Review':code}:{})},
     body:JSON.stringify({action,...fields}),signal:AbortSignal.timeout(20000)});
-  const result=await response.json();
-  if(!response.ok) throw Error(result.error||'Unable to save.');
+  const result=await response.json().catch(()=>null);
+  if(!response.ok||!result) throw Error(result?.error||'Could not reach the live room.');
   return result;
 }
 function threadItems(target){return activity.notes.filter(n=>n.target===target)}
@@ -35,6 +35,7 @@ function noteButton(target,label,quote='',caption='Notes'){
 }
 function castKey(name){return 'cast:'+slug(name)}
 function currentPicks(c){
+  if(isPrivate && privateRoom.loaded)return DATA.casting.find(row=>row.character===c.character)?.picks??c.picks;
   return activity.notes.findLast(n=>n.target===castKey(c.character)&&n.action==='cast')?.after||c.picks;
 }
 function castLabel(c){
@@ -123,11 +124,21 @@ function paintFeed(){
   document.getElementById('feed-info').textContent=activity.error || (activity.temporary?'Storage blocked. Read status lasts only in this tab.':activity.ready?'':'Checking the room…');
   const filter=activity.filter;
   const items=filter==='new'?unread:all.filter(n=>filter==='all'||(filter==='writing'?n.key.startsWith('r'):filter==='cast'?n.action==='cast':filter==='board'?isBoardKey(n.target):['note','proposal'].includes(n.action)));
-  box.innerHTML=items.map(n=>`<article class="update">
+  const markup=items.map(n=>`<article class="update">
     <button class="thread-btn" data-event="${n.key}">${esc(n.label)}</button>
     <div><span class="small">${esc(n.by)} · ${esc(n.action)} · ${esc(when(n.at))}</span>
     <div class="excerpt">${esc(n.after||n.note)}</div></div>
     ${activity.seen.has(n.key)?'<span class="small">Reviewed</span>':`<button class="btn btn-sm" data-ack="${n.key}">Mark reviewed</button>`}</article>`).join('') || (activity.ready?'<p class="small">Nothing waiting here.</p>':'');
+  // Polling should leave the same controls mounted for keyboard users.
+  if (box.feedMarkup === markup) return;
+  const focused = box.contains(document.activeElement) ? document.activeElement.dataset : null;
+  box.feedMarkup=markup;
+  box.innerHTML=markup;
+  if (focused) {
+    const buttons=Array.from(box.querySelectorAll('button'));
+    const match=buttons.find(b=>(focused.ack&&b.dataset.ack===focused.ack)||(focused.event&&b.dataset.event===focused.event));
+    (match||buttons[0]||document.getElementById('feed-filter'))?.focus({preventScroll:true});
+  }
 }
 async function refreshActivity(){
   if(!hosted)return;
@@ -169,7 +180,14 @@ async function refreshActivity(){
 function openPanel(title,body){
   notePanel.innerHTML=`<div class="card-head"><strong id="thread-title">${esc(title)}</strong><button class="btn btn-sm" data-close>Close</button></div>${body}`;
   if(!notePanel.open)notePanel.showModal();
+  else notePanel.querySelector('[data-close]').focus({preventScroll:true});
   notePanel.scrollTop=0;
+}
+
+function freezeForm(form){
+  const controls=Array.from(form.elements).filter(control=>!control.disabled);
+  for(const control of controls)control.disabled=true;
+  return ()=>{for(const control of controls)control.disabled=false;};
 }
 function openThread(target,label,quote='',event=null){
   const records=timeline().filter(n=>n.target===target);
@@ -210,31 +228,43 @@ function openThread(target,label,quote='',event=null){
     sync();
     activity.threads.set(target,{credit:f.credit.value,kind:f.kind.value,picks:f.picks.value,message:f.message.value});
   };
-  notePanel.querySelector('[data-reload-thread]').onclick=()=>openThread(target,label,quote,event);
+  const reload=form.querySelector('[data-reload-thread]');
+  reload.onclick=()=>openThread(target,label,quote,event);
+  let posting=false,saved=false;
   form.onsubmit=async e=>{
     e.preventDefault();
+    if(posting||saved)return;
     const post=form.querySelector('[type=submit]'),alert=form.querySelector('[role=alert]');
     const draft=activity.threads.get(target)||{};
     draft.nonce??=crypto.randomUUID();
     activity.threads.set(target,draft);
-    post.disabled=true;
+    posting=true;
+    const unlock=freezeForm(form);
     try{
       const kind=f.kind.value;
       const result=await shared(kind,{target,label,quote,writer:f.credit.value,version:Number(notePanel.dataset.version),
         note:f.message.value,after:kind==='cast'?f.picks.value:undefined,nonce:draft.nonce},kind==='cast'?reviewCode||f.code?.value.trim():'');
+      saved=true;
       room.writer=f.credit.value;
       for(const el of app.querySelectorAll('[data-credit]'))el.value=room.writer;
-      activity.threads.delete(target);
+      if(activity.threads.get(target)===draft)activity.threads.delete(target);
       if(activity.reading)await activity.reading;
       await refreshActivity();
-      if(!form.isConnected)return;
-      if(!activity.notes.some(n=>n.seq===result.seq)){alert.textContent='Recorded. Refresh the inbox to confirm.';return;}
+      if(!form.isConnected||!notePanel.open)return;
+      if(!activity.notes.some(n=>n.seq===result.seq)){
+        alert.textContent='Post saved. Review changes to reload the thread.';
+        reload.hidden=false;
+        return;
+      }
       openThread(target,label,quote);
       if(kind==='cast' && location.hash.startsWith('#casting')) viewCasting();
     }catch(err){
       alert.textContent=err.message;
-      post.disabled=false;
       await refreshActivity();
+    }finally{
+      unlock();
+      posting=false;
+      post.disabled=saved||versionOf(target)>Number(notePanel.dataset.version);
     }
   };
   notePanel.querySelector('.highlight')?.scrollIntoView({block:'nearest'});

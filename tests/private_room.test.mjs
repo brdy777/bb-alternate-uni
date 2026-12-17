@@ -52,10 +52,11 @@ function makeMockDB() {
                 return { meta: { changes: existed ? 1 : 0 } };
               }
               if (sql.startsWith('UPDATE events SET git_commit_sha = ?')) {
-                const [sha, maxSeq] = params;
+                const [sha, seqsJson] = params;
+                const seqs = new Set(JSON.parse(seqsJson));
                 let count = 0;
                 for (const e of events) {
-                  if (e.seq <= maxSeq && !e.git_commit_sha) {
+                  if (seqs.has(e.seq) && !e.git_commit_sha) {
                     e.git_commit_sha = sha;
                     count++;
                   }
@@ -314,6 +315,9 @@ test('syncEventsToGitHub commits unsynced events once and skips already synced e
   let storedContent = null;
   let lastPutUrl = '';
   const mockGhFetch = async (url, init = {}) => {
+    if (url === 'https://api.github.com/repos/brdy777/bb-alternate-uni') {
+      return Response.json({ private: true, visibility: 'private' });
+    }
     if (!init.method || init.method === 'GET') {
       return new Response('Not Found', { status: 404 });
     }
