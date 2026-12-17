@@ -69,6 +69,14 @@ The Worker source and schema are mirrored under `tools/live`. On rotation, gener
 
 The **Import live Pilot writing** workflow replays the ordered public feed on main and dispatches the Pages build after changes. Scheduled runs can be delayed. A manual workflow run can catch up. Preserve the live sequence numbers in history.
 
+### Pilot archive and activity
+
+The live reader uses the hosted /library and /portraits endpoints. A local archive maintainer can rebuild the versioned package with `python tools/review.py` followed by `python tools/pack_pilot.py` in the archive checkout. Review the inventory in `original/reference-index.json`, the revision checks, portrait credits and mismatch flags before deploying the hosted Worker. No raw dumps belong in the public repository. The hosted build joins worker/library.js, worker/discussion.js and worker/index.js in that order. Keep discussion.js and index.js in sync with tools/live/discussion.mjs and tools/live/worker.mjs, and preserve the applied SQL migrations.
+
+Discussion history lives in a separate ordered D1 table. The importer validates public events and copies them to `contributions/discussion/events.json`. Cast updates are an overlay on the original roster. Display names are credits. A random device key and one-time five-minute pairing code control review receipts. Never include browser keys, pairing values, IP addresses or review receipts in exported events. Keep D1 and device bindings intact when redeploying.
+
+The dashboard checks for new activity every 30 seconds while visible, with a manual refresh. Repeating a save with the same request identifier returns its existing record. A new edit on a stale thread requires review before retrying.
+
 ## Pilot service
 
 The Windows launcher runs `python tools/review.py` and `python tools/pilot_room.py --sync` from the repo.

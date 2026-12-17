@@ -8,28 +8,28 @@ Use the Pilot as the release test. Start with [Birthday breakfast](https://bb-al
 - [x] Submit, accept and incorporate **One for the fridge** as Codex. The [import](https://github.com/brdy777/bb-alternate-uni/commit/a1543e5f4f69ec0e088714f709b13827f231ba5c) records the three events and one credited beat.
 - [x] Keep one Dashboard link and one global Quick Riff. Use the full workspace, retain the progress grid and move Open the Pilot into its heading. Make both histories foldable with aligned statuses and direct links. Keep Decisions intact.
 - [x] Separate session rows, collapse notes on entry and link explicit riff sources back to scenes. Preserve existing full lists.
-- [x] Repair hosted Fountain review links. Compare the 41 Pilot summaries with the reviewed draft and allow a browser-only transcript file. Support casting searches by original performer, provisional choices and three image slots.
+- [x] Repair hosted Fountain review links. Compare the 41 Pilot summaries with the reviewed draft and automatically load the archived dialogue in the hosted reader. Support casting searches by original performer, provisional choices and three image slots.
 
-## 1. Shared source reader and cast library
+## 1. Shared source reader and cast library · Pilot delivered
 
 The build on GitHub does not have the ignored SQLite database, image archives or local transcript. A relative link cannot make those files available to remote guests. The episode reader should work even when Fandom is unavailable.
 
-- [ ] Generate an inventory keyed by episode, source type, revision and scene line range. Match titles against all 62 episode records. The local database has 62 substantial subtitle pages, but its transcript pages include shorts and other shows. Distinguish screenplay, transcript, subtitles and recap. Never label subtitles as a screenplay.
-- [ ] Generate a versioned, sanitized reading package per episode from the indexed archive. Start with Pilot recap 198990 and transcript 196965. Preserve source credits and optional permanent links. Keep raw dumps outside the public build. Record distribution status for each text and image, and publish approved packages on the hosted service. Keep summary fallback for absent packages.
-- [ ] Use the same reader for Episode and Scripts. Auto-load available dialogue at the current scene, preserve scroll position and unsent writing, show the reviewed version beside it, and stack panes on narrow screens.
-- [ ] Build a character record with stable ID, original actors, episode appearances, proposed performers, contributors, character notes, changes and linked decisions. Derive episode panels from that record. Preserve multiple choices and history when a pick changes.
-- [ ] Match images to the archive manifest by name and digest. Inspect mismatches separately. The three cataloged images were recovered from the mismatch archive and inspected locally. Keep original stills, alternate actor photos and future concept art separate. Store approved assets once with attribution and per-character links. Do not generate images in this phase.
+- [x] Generate an inventory keyed by episode, source type, revision and scene line range. Match titles against all 62 episode records. The local database has 62 substantial subtitle pages, but its transcript pages include shorts and other shows. Distinguish screenplay, transcript, subtitles and recap. Never label subtitles as a screenplay.
+- [x] Generate a versioned, sanitized reading package per episode from the indexed archive. Start with Pilot recap 198990 and transcript 196965. Preserve source credits and optional permanent links. Keep raw dumps outside the public build. Record distribution status for each text and image, and publish approved packages on the hosted service. Keep summary fallback for absent packages.
+- [x] Use the same reader for Episode and Scripts. Auto-load available dialogue at the current scene, preserve scroll position and unsent writing, show the reviewed version beside it, and stack panes on narrow screens.
+- [x] Build a character record with stable ID, original actors, episode appearances, proposed performers, contributors, character notes, changes and linked decisions. Derive episode panels from that record. Preserve multiple choices and history when a pick changes.
+- [x] Match images to the archive manifest by name and digest. Inspect mismatches separately. Nine portraits from the mismatch archive were visually inspected, recorded with content hashes and deployed for the Pilot. Alternate portraits and future art remain unassigned. Keep original stills, alternate actor photos and future concept art separate. Store approved assets once with attribution and per-character links. Do not generate images in this phase.
 
-**Pass when** a fresh browser opens the breakfast reference at the correct line without local setup, switches to the adjacent scene and returns without losing a draft. A replacement cast pick must update all appearances without deleting the old suggestion.
+**Release check** a fresh browser opens the breakfast reference at the correct line without local setup, switches to the adjacent scene and returns without losing a draft. A replacement cast pick must update all appearances without deleting the old suggestion.
 
-## 2. Shared notes and dashboard inbox
+## 2. Shared notes and dashboard inbox · Pilot delivered
 
-- [ ] Assign stable targets to episodes, acts, scenes, riffs, cast picks, gags, lore paragraphs, sessions, decisions and script sections. Link selections by target ID and quoted context so a text edit cannot silently move a note.
-- [ ] Store a thread and an ordered activity record per update. Show author credit, time, source and before/after text. Reuse the existing room queue pattern with separate, validated event types and an allowlist of files. Keep reviewer decisions protected. Guest notes can propose edits without changing published content.
-- [ ] Give each guest browser an opaque random identity separate from the public display name. Keep read receipts private and out of Git. Provide an optional pairing code for a second device. Explain the loss of unpaired history if site data is cleared.
-- [ ] Add a compact “Needs review” list with filters and jump links. Keep each update unread until that reader explicitly marks it reviewed. Opening the dashboard or someone else reviewing a change must never clear it. Show newer changes during editing and require reconciliation before overwriting a changed record.
+- [x] Assign stable targets to episodes, acts, scenes, riffs, cast picks, gags, lore paragraphs, sessions, decisions and script sections. Link selections by target ID and quoted context so a text edit cannot silently move a note.
+- [x] Store a thread and an ordered activity record per update. Show author credit, time, source and before/after text. Reuse the existing room queue pattern with separate, validated event types and an allowlist of files. Keep reviewer decisions protected. Guest notes can propose edits without changing published content.
+- [x] Give each guest browser an opaque random identity separate from the public display name. Keep read receipts private and out of Git. Provide an optional pairing code for a second device. Explain the loss of unpaired history if site data is cleared.
+- [x] Add a compact “Needs review” list with filters and jump links. Keep each update unread until that reader explicitly marks it reviewed. Opening the dashboard or someone else reviewing a change must never clear it. Show newer changes during editing and require reconciliation before overwriting a changed record.
 
-**Pass when** two guests using the same name have independent inboxes. A second change stays unread after the first is acknowledged. Refresh, an offline retry and an importer replay preserve one record per action.
+**Release check** two guests using the same name have independent inboxes. A second change stays unread after the first is acknowledged. Refresh, an offline retry and an importer replay preserve one record per action.
 
 ## 3. Gags, lore and session provenance
 

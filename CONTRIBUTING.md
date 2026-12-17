@@ -13,6 +13,14 @@ Welcome to the *Breaking Bad* Alternate Universe Writers' Room! Everything here 
 
 Use **Refresh** for other writers’ changes. The room saves immediately. GitHub imports queued changes on a schedule, and the public Pages copy updates after its build. The [optional Windows launcher](docs/WRITING.md#pilot-service) still works for local editing.
 
+## Read, discuss and catch up
+
+- Open a scene and expand **Transcript** or **Archived recap**. [Compare the Pilot](https://bb-alternate-uni-room.mikale-3406.chatgpt.site/#scripts/pilot) to read the original dialogue and reviewed writing together. All 41 scenes load from the room.
+- Select **Scene notes**, **Notes**, or the plus beside a passage. Enter a public display name and choose **Comment** or **Propose a change**. If someone posts first, review the new activity and retry with your draft.
+- In **Casting**, expand a name to see original credits, appearances and individual picks. **Notes & change history** opens the discussion. Reviewers can choose **Change cast picks** and supply the private code, revised choices and reason. Prior choices stay in the thread.
+- On the [dashboard](https://bb-alternate-uni-room.mikale-3406.chatgpt.site/), select an update to open its thread. **Go to source** opens the relevant record. Only **Mark reviewed** clears an unread item. Use **All activity** to revisit it.
+- **Pair device** shares your inbox across browsers. Generate a code on the original browser and enter it on the other within five minutes. It works once and replaces the second browser’s inbox. Keep it private. It grants no reviewer access. Clearing browser storage without pairing loses access to that browser’s read history.
+
 ## Pick the easiest way for you
 
 ### 1. Just want to drop a joke, recast, or brainstorm? (Zero file editing)
