@@ -22,8 +22,8 @@ Maybe use this in S03E12."""
             source_label="chat.txt",
         )
         self.assertIn("title:", markdown)
-        self.assertIn("  - Ged", markdown)
-        self.assertIn("  - Bradymac", markdown)
+        self.assertIn('  - "Ged"', markdown)
+        self.assertIn('  - "Bradymac"', markdown)
         self.assertIn("  - S03E12", markdown)
         self.assertIn("## Synthesized Takeaways", markdown)
         self.assertIn("- Ged: Hank eats a mushroom", markdown)
@@ -35,6 +35,34 @@ Maybe use this in S03E12."""
         self.assertIsNone(title)
         self.assertIn("Cousins riff", plain)
         self.assertIn("- silent boots", plain)
+        self.assertEqual(synthesize_session.infer_writers(plain), [])
+
+    def test_html_keeps_inline_text_together_and_ignores_non_content(self):
+        raw = """<html><head><title>Jesse’s pitch</title><style>Style: placeholder</style></head>
+<body><p>Ged: Jamie<b> Foxx</b> riff<br>Use in S1E1.</p>
+<script>Script: hidden</script><template><p>Template: hidden</p></template></body></html>"""
+        plain, title = synthesize_session.to_plain_text(raw)
+        self.assertEqual(title, "Jesse’s pitch")
+        self.assertEqual(plain, "Ged: Jamie Foxx riff\nUse in S1E1.")
+        result = synthesize_session.synthesize(raw, date_value="2026-12-16")
+        self.assertIn("- Ged: Jamie Foxx riff", result)
+        self.assertIn("  - S01E01", result)
+        self.assertIn(raw, result)
+
+    def test_chat_attribution_legacy_prefix_and_episode_range(self):
+        raw = "M]Ged: Try S1E6 or S1E7.\n[6:45 AM]<ged> Try S05E16 too.\nNotes: S06E01."
+        result = synthesize_session.synthesize(raw, date_value="2026-12-16")
+        self.assertIn('writers:\n  - "Ged"\nepisodes:\n  - S01E06\n  - S05E16\nstatus: raw', result)
+        self.assertIn("- ged: Try S05E16 too.", result)
+        for raw_code in ("xS01E02x", "S01E07", "S00E01", "S05E17"):
+            with self.subTest(raw_code=raw_code), self.assertRaises(ValueError):
+                synthesize_session.parse_csv_episodes(raw_code)
+
+    def test_embedded_title_keeps_apostrophe_and_original_fence(self):
+        raw = "title: Walt's scene\n\n~~~~\n## Original heading\n~~~~"
+        result = synthesize_session.synthesize(raw, date_value="2026-12-16")
+        self.assertIn('# 2026-12-16 · Walt\'s scene', result)
+        self.assertIn(f"~~~~~\n{raw}\n~~~~~", result)
 
     def test_slug_and_episode_parsing(self):
         self.assertEqual(synthesize_session.slug("Cousins & Lore"), "cousins-lore")

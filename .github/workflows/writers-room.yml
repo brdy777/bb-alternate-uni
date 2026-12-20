@@ -8,11 +8,9 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.event.pull_request.number) || 'pages' }}
   cancel-in-progress: false
 
 jobs:
@@ -34,10 +32,10 @@ jobs:
       - name: Test session imports and writing data
         run: |
           python -m unittest discover -s tests -v
-          node --test tests/session.test.js tests/live.test.mjs tests/activity.test.mjs tests/private_room.test.mjs
+          node --test tests/*.test.js tests/*.test.mjs
 
-      - name: Validate writers' room files and build static hub
-        run: python tools/review.py
+      - name: Validate writing and build static/private room assets
+        run: npm --prefix app run prepare:assets
 
       - name: Upload built site artifact
         uses: actions/upload-artifact@v4
@@ -54,6 +52,9 @@ jobs:
   deploy-pages:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: validate-and-build
+    permissions:
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages

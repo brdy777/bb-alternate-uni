@@ -30,7 +30,7 @@ The locally archived Breaking Bad Wiki [Pilot recap](https://breakingbad.fandom.
 and [Pilot transcript](https://breakingbad.fandom.com/wiki/Special:PermanentLink/196965) by wiki contributors
 supply the events. Act boundaries follow the transcript, including the cut to the car wash at the end of Act I.
 Each line number is a one-based locator in the archived transcript wikitext (pages.wikitext.splitlines()).
-Two scenes may begin on the same line. The summaries and continuity notes are original editorial writing.
+Two scenes may begin on the same line; those scenes share their archived transcript range through the next distinct line anchor. The summaries and continuity notes are original editorial writing.
 The guide builds without the wiki database. Keep the raw transcript local.
 To enable offline reading with the January snapshot installed, run `python tools/pilot_transcript.py`,
 then `python tools/review.py`. Open `build/index.html` directly from disk. The generated
@@ -55,7 +55,7 @@ records them. Discuss changes there, preserve alternatives and cite the writer a
 
 ```sh
 python -m unittest discover -s tests -v
-node --test tests/session.test.js
+node --test tests/*.test.js tests/*.test.mjs
 python tools/review.py
 ```
 
@@ -67,11 +67,11 @@ Open `build/index.html` to review the local site. GitHub Pages builds from main 
 
 The Worker source and schema are mirrored under `tools/live`. On rotation, generate a high-entropy random code, store its lowercase SHA-256 hex digest in the hosted secret `PILOT_REVIEW_HASH`, and redeploy. Give the original code only to reviewers. Never put it in Git or public writing.
 
-The **Import live Pilot writing** workflow replays the ordered public feed on main and dispatches the Pages build after changes. Scheduled runs can be delayed. A manual workflow run can catch up. Preserve the live sequence numbers in history.
+The **Import live Pilot writing** workflow replays the ordered public feed on main and dispatches the Pages build after changes. Scheduled runs can be delayed. A manual workflow run can catch up. The Pages build and hosted Worker are separate deployments; publishing Pages does not deploy Worker code. Preserve the live sequence numbers in history.
 
 ### Pilot archive and activity
 
-The live reader uses the hosted /library and /portraits endpoints. A local archive maintainer can rebuild the versioned package with `python tools/review.py` followed by `python tools/pack_pilot.py` in the archive checkout. Review the inventory in `original/reference-index.json`, the revision checks, portrait credits and mismatch flags before deploying the hosted Worker. No raw dumps belong in the public repository. The hosted build joins worker/library.js, worker/discussion.js and worker/index.js in that order. Keep discussion.js and index.js in sync with tools/live/discussion.mjs and tools/live/worker.mjs, and preserve the applied SQL migrations.
+The live reader uses the hosted /library and /portraits endpoints. A local archive maintainer can rebuild the versioned package with `python tools/review.py` followed by `python tools/pack_pilot.py` in the archive checkout. Review the inventory in `original/reference-index.json`, the revision checks, portrait credits and mismatch flags before deploying the hosted Worker. No raw dumps belong in the public repository. The hosted build joins worker/library.js, worker/board.js, worker/editorial.js, worker/discussion.js and worker/index.js in that order. Keep discussion.js and index.js in sync with tools/live/discussion.mjs and tools/live/worker.mjs, and preserve the applied SQL migrations.
 
 Discussion history lives in a separate ordered D1 table. The importer validates public events and copies them to `contributions/discussion/events.json`. Cast updates are an overlay on the original roster. Display names are credits. A random device key and one-time five-minute pairing code control review receipts. Never include browser keys, pairing values, IP addresses or review receipts in exported events. Keep D1 and device bindings intact when redeploying.
 

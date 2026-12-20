@@ -39,7 +39,8 @@ class WritingTests(unittest.TestCase):
 
     def test_invalid_links_states_and_duplicate_ids(self):
         for field, value in (("scene", "missing"), ("status", "unknown"), ("source", "missing.md"),
-                             ("id", "kitchen"), ("id", "bad id")):
+                             ("source", str(self.root / "session.md")), ("author", ""),
+                             ("author", 123), ("id", "kitchen"), ("id", "bad id")):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 self.load([self.scene], [{**self.riff, field: value}])
         with self.assertRaises(ValueError):

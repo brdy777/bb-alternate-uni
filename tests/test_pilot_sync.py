@@ -44,6 +44,9 @@ class SyncTests(unittest.TestCase):
             shutil.copyfile(ROOT / f, dest)
         # Keep the fixture independent of future Pilot pitches.
         (self.repo / PITCHES).write_text("[]\n")
+        sheet = self.repo / SHEET
+        base_sheet = sheet.read_text(encoding="utf8").split("\n## Reviewed scene draft\n", 1)[0]
+        sheet.write_text(base_sheet + "\n", encoding="utf8")
         git(self.repo, "add", ".")
         git(self.repo, "commit", "-m", "Initial")
         git(base, "clone", "--bare", str(self.repo), str(self.remote))
@@ -137,3 +140,25 @@ class SyncTests(unittest.TestCase):
         with self.assertRaises(Problem):
             self.act("submit", **self.pitch)
         self.assertEqual((self.repo / SHEET).read_text(), "Local changes")
+
+    def test_same_scene_ids_with_updated_metadata_require_restart(self):
+        guide = self.other / SCENES
+        scenes = json.loads(guide.read_bytes())
+        scenes[0]["title"] = "Revised opening"
+        guide.write_text(json.dumps(scenes), encoding="utf8")
+        git(self.other, "commit", "-am", "Edit guide")
+        git(self.other, "push", "origin", "main")
+        self.check("Review needed")
+        self.assertIn("Restart", self.room.sync.detail)
+        with self.assertRaisesRegex(Problem, "Restart"):
+            self.act("submit", **self.pitch)
+        self.assertEqual(json.loads((self.repo / PITCHES).read_bytes()), [])
+
+    def test_orphaned_incorporation_marker_requires_review(self):
+        sheet = self.other / SHEET
+        with sheet.open("a", encoding="utf8") as file:
+            file.write("\n<!-- pilot-riff riff-orphan -->\n")
+        git(self.other, "commit", "-am", "Interrupted incorporation")
+        git(self.other, "push", "origin", "main")
+        self.check("Review needed")
+        self.assertIn("riff markers", self.room.sync.detail)

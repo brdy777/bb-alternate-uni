@@ -7,7 +7,7 @@ function check(ok,message) {
 }
 function field(data,key,max,required=true) {
   const value = data[key] ?? '';
-  check(typeof value==='string' && value.length<=max && (value.trim() || !required)
+  check(typeof value==='string' && value.length<=max && (!required || /[^\s\u0085]/.test(value))
     && !/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value) && value.isWellFormed(), 'Check the '+key+' field.');
   return value.trim();
 }
@@ -84,9 +84,14 @@ export default {
     if(code && !editor) return json({error:'Incorrect room code. Guest writing is still available.'},403);
     const text=await req.text();
     if(text.length>20000) return json({error:'Shorten your entry.'},400);
-    const input=JSON.parse(text);
+    let input;
+    try { input=JSON.parse(text); }
+    catch { return json({error:'Invalid JSON.'},400); }
+    if(!input || typeof input!=='object' || Array.isArray(input))
+      return json({error:'Expected a JSON object.'},400);
+    if(code && (text.includes(code) || JSON.stringify(input).includes(code)))
+      return json({error:'Remove the private code from your public writing.'},400);
     if(url.pathname==='/api/activity'){
-      if(code && text.includes(code))return bad('Remove the private code from public writing.');
       const addr=await hash('notes:'+env.PILOT_REVIEW_HASH+':'+(req.headers.get('CF-Connecting-IP')||'guest'));
       try { return await discussion(req,env,input,editor,addr); }
       catch(e){if(e.message.startsWith('Check the '))return bad(e.message);throw e;}
@@ -97,7 +102,6 @@ export default {
     if(input.action!=='read' && (!name || name.length>60 || !name.isWellFormed()
        || /[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]/.test(name)))
       return json({error:'Enter a display name of 1 to 60 characters on one line.'},400);
-    if(code && text.includes(code)) return json({error:'Remove the private code from your public writing.'},400);
     const actor=await hash('pilot:'+env.PILOT_REVIEW_HASH+':'+(req.headers.get('CF-Connecting-IP') || 'guest'));
     const [rows,scenes]=await Promise.all([source('contributions/pilot.json'),source('original/scenes/bb-s01e01.json')]);
     const committed=rows.reduce((max,r)=>(r.history||[]).reduce((n,h)=>Math.max(n,h.live||0),max),0);

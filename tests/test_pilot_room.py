@@ -49,6 +49,48 @@ class PilotTests(unittest.TestCase):
             replay(self.room, events)
         self.assertEqual(self.sheet.read_bytes().count(f"<!-- pilot-riff {key} -->".encode()), 1)
 
+    def test_invalid_late_event_keeps_entire_live_batch_off_disk(self):
+        from import_live import cursor, replay
+        pitch_path = self.root / api.PITCHES
+        before = pitch_path.read_bytes()
+        first = cursor(json.loads(before)) + 1
+        key = f"riff-live-{first}"
+        actions = [dict(action="submit", **self.pitch), dict(action="accepted", id=key),
+                   dict(action="incorporate", id=key, beat="Live final"),
+                   dict(action="comment", id=key)]
+        events = [dict(seq=i, data=data, by="Reviewer", at="2026-12-17T01:00:00Z")
+                  for i, data in enumerate(actions, first)]
+        with self.assertRaises(api.Problem):
+            replay(self.room, events)
+        self.assertEqual(pitch_path.read_bytes(), before)
+        self.assertEqual(self.sheet.read_bytes(), self.before)
+        self.assertEqual(replay(self.room, events[:-1]), first + 2)
+
+    def test_notes_failure_keeps_both_feeds_off_disk(self):
+        from import_live import DISCUSSION, cursor, replay
+        pitch_path = self.root / api.PITCHES
+        before = pitch_path.read_bytes()
+        note_path = self.root / DISCUSSION
+        note_path.parent.mkdir()
+        note_path.write_bytes(b"[]\n")
+        first = cursor(json.loads(before)) + 1
+        event = dict(seq=first, data=dict(action="submit", **self.pitch), by="Writer",
+                     at="2026-12-17T01:00:00Z")
+        note = dict(seq=2, at=event["at"], by="Writer", action="note", target="scene:pilot-breakfast",
+                    label="Breakfast", quote="", note="A note")
+        with self.assertRaises(ValueError):
+            replay(self.room, [event], [note, dict(note, seq=3, receipt="private")])
+        self.assertEqual(pitch_path.read_bytes(), before)
+        self.assertEqual(note_path.read_bytes(), b"[]\n")
+        self.assertEqual(replay(self.room, [event], [note]), first)
+        self.assertEqual(json.loads(note_path.read_bytes()), [note])
+
+    def test_cursor_rejects_noninteger_sequences(self):
+        from import_live import cursor
+        for number in (True, 1.0, "1"):
+            with self.subTest(number=number), self.assertRaises(ValueError):
+                cursor([dict(history=[dict(live=number)])])
+
     def test_round_trip(self):
         riff = self.act("submit", **self.pitch)
         key = riff["id"]

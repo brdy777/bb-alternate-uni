@@ -40,7 +40,7 @@ async function discussion(req,env,input,editor,actor) {
       writing:writing.results.map(r=>JSON.parse(r.body)),seen:seen.results.map(r=>r.item)});
   }
   if(!['note','proposal','cast',...editorialActions].includes(action)) return bad('Unknown action.');
-  if(action==='cast'&&!editor) return bad('Reviewer code required.',403);
+  if(!editor&&!['note','proposal','suggest'].includes(action)) return bad('Reviewer code required.',403);
   const target=field(input,'target',180);
   if(!/^(episode|act|scene|riff|cast|pick|gag|lore|session|decision|script|line):[a-z0-9._:-]+$/.test(target))
     return bad('Invalid discussion target.');
@@ -49,9 +49,30 @@ async function discussion(req,env,input,editor,actor) {
   const body={action,by,target,at:new Date(now).toISOString(),label:field(input,'label',150),
     note:field(input,'note',1600),quote:field(input,'quote',300,false)};
   if(!/^[0-9a-f-]{36}$/.test(input.nonce))return bad('Missing request identifier.');
+  // Normalize the writer's contribution before looking up a retry. Ignore
+  // server-generated timestamps, before-values and labels from prior records.
+  if(action==='cast')body.after=field(input,'after',800);
+  if(['suggest','publish','accept'].includes(action)){
+    const failure=prepareRecord(input.record,body);
+    if(failure)return failure;
+  }
   const nonce=await hash(digest+input.nonce);
-  const existing=await db.prepare('SELECT seq FROM discussion WHERE nonce=?').bind(nonce).first();
-  if(existing) return json({seq:existing.seq});
+  async function previousSave(){
+    const row=await db.prepare('SELECT seq,target,body FROM discussion WHERE nonce=?').bind(nonce).first();
+    if(!row)return null;
+    const saved=JSON.parse(row.body);
+    if(row.target!==target || saved.action!==action || saved.by!==by ||
+       saved.note!==body.note || saved.quote!==body.quote ||
+       (!['archive','restore','decline'].includes(action) && saved.label!==body.label) ||
+       (action==='cast' && saved.after!==body.after) ||
+       (action==='origin' && saved.source!==input.source) ||
+       (['accept','decline'].includes(action) && saved.proposal!==input.proposal) ||
+       (['suggest','publish','accept'].includes(action) && JSON.stringify(saved.record)!==JSON.stringify(body.record)))
+      return bad('Request identifier already used for a different update.',409);
+    return json({seq:row.seq});
+  }
+  const existing=await previousSave();
+  if(existing)return existing;
   const version=input.version;
   if(!Number.isSafeInteger(version)||version<0) return bad('Refresh this thread.');
   if(editorialActions.includes(action)){
@@ -62,14 +83,16 @@ async function discussion(req,env,input,editor,actor) {
     if(!target.startsWith('cast:') || !Object.hasOwn(library.cast,target.slice(5)))return bad('Unknown character.');
     const prev=await db.prepare("SELECT body FROM discussion WHERE target=? AND json_extract(body,'$.action')='cast' ORDER BY seq DESC LIMIT 1").bind(target).first();
     body.before=prev?JSON.parse(prev.body).after:library.cast[target.slice(5)];
-    body.after=field(input,'after',800);
     if(body.after===body.before) return bad('Enter a different casting choice.');
   }
   const result=await db.prepare(
-    'INSERT OR IGNORE INTO discussion(target,body,nonce,actor,stamp) SELECT ?,?,?,?,? '+
+    // A skipped UNIQUE conflict under OR IGNORE consumes an AUTOINCREMENT
+    // number. Exclude existing nonces before inserting to avoid that gap.
+    'INSERT INTO discussion(target,body,nonce,actor,stamp) SELECT ?,?,?,?,? '+
     'WHERE (SELECT COALESCE(MAX(seq),0) FROM discussion WHERE target=?)=? '+
+    'AND NOT EXISTS (SELECT 1 FROM discussion WHERE nonce=?) '+
     'AND (SELECT COUNT(*) FROM discussion WHERE actor=? AND stamp>?)<30')
-    .bind(target,JSON.stringify(body),nonce,actor,now,target,version,actor,now-60000).run();
-  if(!result.meta.changes)return bad('Thread changed or too many requests. Check the latest notes and retry.',409);
+    .bind(target,JSON.stringify(body),nonce,actor,now,target,version,nonce,actor,now-60000).run();
+  if(!result.meta.changes)return await previousSave() || bad('Thread changed or too many requests. Check the latest notes and retry.',409);
   return json({seq:result.meta.last_row_id});
 }

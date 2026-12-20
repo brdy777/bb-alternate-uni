@@ -13,11 +13,15 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from build_room import ROOT, LOCAL_CAST
-from pilot_sync import Hold, PilotSync, PITCHES, SHEET
+from pilot_sync import Hold, PilotSync, PITCHES, SCENES, SHEET
 
-SCENES = "original/scenes/bb-s01e01.json"
 STEPS = {"accepted", "changes-requested", "declined", "alternate", "saved", "discussing"}
 KINDS = {"Premise", "Dialogue", "Gag", "Rewrite", "Continuity"}
+# Match the hosted Worker's String.trim() so imported writing keeps its whitespace.
+FIELD_WHITESPACE = (
+    "\t\n\v\f\r \xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005"
+    "\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
+)
 
 
 class Problem(Exception):
@@ -28,26 +32,49 @@ class Problem(Exception):
 
 def field(data, key, limit, required=True):
     value = data.get(key, "")
-    if not isinstance(value, str) or len(value) > limit or (required and not value.strip()):
+    if (not isinstance(value, str) or len(value) > limit
+            or (required and not value.strip(FIELD_WHITESPACE + "\x85"))):
         raise Problem(f"Check the {key} field (maximum {limit} characters).")
     if any(ord(c) < 32 and c not in "\n\r\t" for c in value):
         raise Problem("Remove control characters.")
-    return value.strip()
+    return value.strip(FIELD_WHITESPACE)
 
 
 def replace(path, content):
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
-        tmp.write(content)
+        name = Path(tmp.name)
     try:
-        os.replace(tmp.name, path)
+        name.write_bytes(content)
+        os.replace(name, path)
     finally:
-        Path(tmp.name).unlink(missing_ok=True)
+        name.unlink(missing_ok=True)
+
+
+def encode_rows(rows):
+    return (json.dumps(rows, ensure_ascii=False, indent=2) + "\n").encode("utf8")
+
+
+def save_changes(changes):
+    """Check all original bytes and restore earlier writes if a later one fails."""
+    if any(path.read_bytes() != before for path, (before, _) in changes.items()):
+        raise Problem("Files changed. Refresh and retry.", 409)
+    written = []
+    try:
+        for path, (before, after) in changes.items():
+            if before != after:
+                replace(path, after)
+                written.append((path, before, after))
+    except OSError:
+        for path, before, after in reversed(written):
+            if path.read_bytes() == after:
+                replace(path, before)
+        raise
 
 
 def append_beat(sheet, scene, riff):
     # Indented plain text keeps a pitch from becoming active Markdown or a heading.
     marker = f"<!-- pilot-riff {riff['id']} -->"
-    if marker.encode() in sheet:
+    if marker.encode() in sheet.splitlines():
         raise Problem("This beat already appears in the episode.", 409)
     if b"\nstatus: locked" in sheet:
         raise Problem("The episode is locked.", 409)
@@ -90,66 +117,17 @@ class Room:
                             sync=self.sync.report() if self.sync else None)
             if data.get("revision") != revision:
                 raise Problem("Someone changed the Pilot. Refresh the room to review their changes.", 409)
-            stamp = live_at or datetime.now(timezone.utc).isoformat(timespec="seconds")
-            updated = old
-            if not isinstance(action, str):
-                raise Problem("Choose an action.")
-            if action == "submit":
-                scene = field(data, "scene", 100)
-                kind = field(data, "kind", 30)
-                if scene not in self.scenes or kind not in KINDS:
-                    raise Problem("Select a Pilot scene and pitch type.")
-                rid = f"riff-live-{live_seq}" if live_seq else "riff-" + secrets.token_hex(12)
-                row = dict(id=rid, scene=scene, kind=kind,
-                           title=field(data, "title", 100), idea=field(data, "idea", 4000),
-                           later=field(data, "later", 240, False), author=name,
-                           status="proposed", source=PITCHES, created=stamp)
-                rows.append(row)
-            else:
-                row = next((r for r in rows if r["id"] == data.get("id")), None)
-                if not row or row["scene"] not in self.scenes:
-                    raise Problem("Unknown Pilot riff.")
-                state = row["status"]
-                if action == "comment":
-                    pass
-                elif action == "revise":
-                    if state != "changes-requested" or row.get("author") != name:
-                        raise Problem("Only the writer can revise a returned pitch.", 403)
-                    row["revisionText"] = field(data, "idea", 4000)
-                    row["status"] = "proposed"
-                elif not editor:
-                    raise Problem("Editor access required.", 403)
-                elif action == "incorporate" and state == "accepted":
-                    row.update(beat=field(data, "beat", 4000), editor=name, status="incorporated")
-                    updated = append_beat(old, self.scenes[row["scene"]], row)
-                elif action in STEPS and state != "incorporated" and action != state:
-                    row["status"] = action
-                else:
-                    raise Problem("That decision is unavailable. Accept a riff before incorporating it.")
-            note = field(data, "note", 1200, action in ("changes-requested", "comment"))
-            entry = dict(by=name, at=stamp, action=action, note=note)
-            if live_seq:
-                entry["live"] = live_seq
-            if action == "revise":
-                entry["idea"] = row["revisionText"]
-            row.setdefault("history", []).append(entry)
-            encoded = (json.dumps(rows, ensure_ascii=False, indent=2) + "\n").encode()
+            row, updated = self.update(rows, old, data, name, editor,
+                                       live_seq=live_seq, live_at=live_at)
+            encoded = encode_rows(rows)
             if self.sync:
                 try:
                     self.sync.guard()
                     before = self.sync.git("rev-parse", "HEAD")
                 except Hold as error:
                     raise Problem(str(error), 409)
-            if pitches.read_bytes() != raw or sheet.read_bytes() != old:
-                raise Problem("Files changed. Refresh and retry.", 409)
-            if updated != old:
-                replace(sheet, updated)
-            try:
-                replace(pitches, encoded)
-            except OSError:
-                if updated != old and sheet.read_bytes() == updated:
-                    replace(sheet, old)
-                raise
+            changes = {sheet: (old, updated), pitches: (raw, encoded)}
+            save_changes(changes)
             if self.sync:
                 expected = {PITCHES: encoded}
                 if updated != old:
@@ -158,6 +136,56 @@ class Room:
             return dict(rows=rows, sync=self.sync.report() if self.sync else None,
                         revision=hashlib.sha256(encoded + updated).hexdigest(),
                         name=name, editor=editor, changed=row["id"])
+
+    def update(self, rows, old, data, name, editor, *, live_seq=None, live_at=None):
+        """Apply one action to staged rows and return the resulting sheet bytes."""
+        action = data.get("action")
+        stamp = live_at or datetime.now(timezone.utc).isoformat(timespec="seconds")
+        updated = old
+        if not isinstance(action, str):
+            raise Problem("Choose an action.")
+        if action == "submit":
+            scene = field(data, "scene", 100)
+            kind = field(data, "kind", 30)
+            if scene not in self.scenes or kind not in KINDS:
+                raise Problem("Select a Pilot scene and pitch type.")
+            rid = f"riff-live-{live_seq}" if live_seq else "riff-" + secrets.token_hex(12)
+            if any(existing["id"] == rid for existing in rows):
+                raise Problem("Duplicate Pilot riff.", 409)
+            row = dict(id=rid, scene=scene, kind=kind,
+                       title=field(data, "title", 100), idea=field(data, "idea", 4000),
+                       later=field(data, "later", 240, False), author=name,
+                       status="proposed", source=PITCHES, created=stamp)
+            rows.append(row)
+        else:
+            row = next((r for r in rows if r["id"] == data.get("id")), None)
+            if not row or row["scene"] not in self.scenes:
+                raise Problem("Unknown Pilot riff.")
+            state = row["status"]
+            if action == "comment":
+                pass
+            elif action == "revise":
+                if state != "changes-requested" or row.get("author") != name:
+                    raise Problem("Only the writer can revise a returned pitch.", 403)
+                row["revisionText"] = field(data, "idea", 4000)
+                row["status"] = "proposed"
+            elif not editor:
+                raise Problem("Editor access required.", 403)
+            elif action == "incorporate" and state == "accepted":
+                row.update(beat=field(data, "beat", 4000), editor=name, status="incorporated")
+                updated = append_beat(old, self.scenes[row["scene"]], row)
+            elif action in STEPS and state != "incorporated" and action != state:
+                row["status"] = action
+            else:
+                raise Problem("That decision is unavailable. Accept a riff before incorporating it.")
+        note = field(data, "note", 1200, action in ("changes-requested", "comment"))
+        entry = dict(by=name, at=stamp, action=action, note=note)
+        if live_seq:
+            entry["live"] = live_seq
+        if action == "revise":
+            entry["idea"] = row["revisionText"]
+        row.setdefault("history", []).append(entry)
+        return row, updated
 
 
 class Handler(BaseHTTPRequestHandler):

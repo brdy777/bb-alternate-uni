@@ -182,34 +182,34 @@ function boardForm(key,label,html,read){
   notePanel.dataset.target=key;
   notePanel.dataset.version=version;
   const form=notePanel.querySelector('form'), f=form.elements;
-  let nonce=crypto.randomUUID(),busy=false,last='';
+  let nonce=crypto.randomUUID(),busy=false,saved=false,last='';
   form.oninput=()=>nonce=crypto.randomUUID();
   form.onsubmit=async event=>{
     event.preventDefault();
-    if(busy||!event.submitter)return;
+    if(busy||saved||!event.submitter)return;
     const action=event.submitter.value,alert=form.querySelector('[role=alert]');
     if(versionOf(key)!==version){
       alert.textContent='Newer changes arrived. Copy your edits and reopen this entry to compare them.';
       return;
     }
-    const code=reviewCode||f.code?.value.trim()||'';
+    const code=action==='suggest'?'':reviewCode||f.code?.value.trim()||'';
     if(action!=='suggest'&&!code){alert.textContent='Enter the private room code to use reviewer controls.';f.code?.focus();return;}
     if(!f.credit.value.trim()||!f.reason.value.trim()){alert.textContent='Add your display name and a reason.';return;}
     if(action!==last)nonce=crypto.randomUUID();
     last=action;
     if(['archive','restore','decline'].includes(action)&&!confirm(event.submitter.textContent+'? Version history will be preserved.'))return;
-    busy=true;
     const data=read();
+    busy=true;
     if(action==='suggest'&&f.code)f.code.value='';
-    const buttons=[...form.querySelectorAll('button')];
-    for(const b of buttons)b.disabled=true;
+    const unlock=freezeForm(form);
     alert.textContent='Saving…';
     try{
       const result=await shared(action,{...data,writer:f.credit.value,nonce,version,label:label.slice(0,145),target:key,note:f.reason.value},code);
+      saved=true;
       if(activity.reading)await activity.reading;
       await refreshActivity();
-      if(!form.isConnected)return;
-      if(!activity.notes.some(e=>e.seq===result.seq)){alert.textContent='Recorded. Refresh the dashboard to confirm.';return;}
+      if(!form.isConnected||!notePanel.open)return;
+      if(!activity.notes.some(e=>e.seq===result.seq)){alert.textContent='Change saved. Reopen the entry to see the latest version.';return;}
       room.writer=f.credit.value;
       notePanel.close();
       const y=scrollY;
@@ -222,12 +222,15 @@ function boardForm(key,label,html,read){
       toast(action==='suggest'?'Proposal saved for review.':'Change saved in the live room.');
     }catch(error){
       alert.textContent=error.message;
-      for(const b of buttons)b.disabled=false;
       await refreshActivity();
       if(versionOf(key)!==version&&form.isConnected){
         alert.textContent='This record changed. Copy your unsaved edits, then reopen to review the latest version.';
       }
-    }finally{busy=false;}
+    }finally{
+      unlock();
+      if(saved)for(const button of form.querySelectorAll('button[type=submit], button:not([type])'))button.disabled=true;
+      busy=false;
+    }
   };
   return form;
 }

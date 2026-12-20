@@ -1,6 +1,6 @@
 // The hosted service and the optional local server select their mode at delivery.
 const ROOM_MODE = "static";
-if (ROOM_MODE === 'shared') DATA.has_wiki_index = DATA.has_catalog = false;
+if (ROOM_MODE === 'shared' || ROOM_MODE === 'private') DATA.has_wiki_index = DATA.has_catalog = false;
 const liveRoom = ROOM_MODE !== 'static';
 const pilot = epById.get('bb-s01e01');
 const room = {revision:'', editor:false, busy:false, error:'', name:'', focus:'', panel:''};
@@ -29,9 +29,12 @@ function hostedControls() {
 }
 
 function privateControls() {
+  if (!privateRoom.loaded) return '<span class="small" role="status">Private room unavailable.</span> <button class="btn btn-sm" data-refresh>Retry</button>';
   const roleLabel = room.editor ? 'Editor' : (typeof canWriteRoom === 'function' && canWriteRoom()) ? 'Contributor' : 'Reader';
   const pendingCount = typeof privateRoom !== 'undefined' ? (privateRoom.pendingGitSync || 0) : (room.pending || 0);
-  const syncText = pendingCount ? `${pendingCount} awaiting Git sync` : 'Private room · Synced';
+  const syncText = privateRoom.gitSyncConfigured
+    ? (pendingCount ? `${pendingCount} awaiting Git sync` : 'Private room · Synced')
+    : 'Private room · Git sync disabled';
   return `<strong>@${esc(room.name || privateRoom?.user?.login || '')}</strong>
     <span class="small">${roleLabel}</span>
     <button class="btn btn-sm" data-refresh>Refresh</button>
@@ -142,15 +145,17 @@ function lockRoomControls() {
   if (status) status.textContent = room.busy ? room.progress : room.receipt || '';
 }
 
-function verifySave(data, result) {
+function verifySave(data, result, eventSeq) {
   const row = result.rows.find(r=>r.id === result.changed);
   const action = data.action;
-  const valid = row && result.revision && row.history?.at(-1)?.action === action &&
-    (action === 'submit' ? row.scene === data.scene && row.idea === data.idea.trim() && row.status === 'proposed'
+  const entry = eventSeq === undefined ? row?.history?.at(-1) : row?.history?.findLast(h=>h.live === eventSeq);
+  const valid = row && result.revision && entry?.action === action &&
+    (action === 'submit' ? row.scene === data.scene && row.idea === data.idea.trim() && (eventSeq !== undefined || row.status === 'proposed')
       : row.id === data.id && (action !== 'incorporate' ||
-        (row.status === 'incorporated' && row.beat === data.beat.trim())));
+        (row.status === 'incorporated' && row.beat === data.beat.trim())) &&
+        (action !== 'revise' || entry.idea === data.idea.trim()));
   if (!valid) throw new Error('Save unconfirmed. Refresh and check the review queue before retrying.');
-  const label = action === 'incorporate' ? 'Added to the Pilot sheet' :
+  const label = action === 'incorporate' ? (isPrivate ? 'Added to the Pilot draft' : 'Added to the Pilot sheet') :
     action === 'submit' ? 'Submitted for review' : 'Review saved';
   return `${label}${isPrivate ? ' in the private room' : hosted ? ' in the live room' : ' locally'} · ${row.title} · ${row.status}`;
 }
@@ -293,34 +298,42 @@ async function roomRequest(data) {
   room.error = '';
   const key = isPrivate || hosted || room.writerView && !room.sync ? '' : sessionStorage.getItem('pilotKey');
   try {
-    const response = await fetch('/api/pilot',{method:'POST',
-      headers:{'Content-Type':'application/json',...(isPrivate ? {} : hosted ? (reviewCode ? {'X-Pilot-Review':reviewCode} : {}) : {Authorization:key?'Bearer '+key:''})},
-      body:JSON.stringify({...data,writer:room.writer,writerView:room.writerView,revision:room.revision})});
-    if (response.status === 401) {
-      if (isPrivate) { location.reload(); return; }
-      room.revision = '';
-      room.editor = false;
-    }
-    const result = await response.json();
-    if (hosted && response.status===403) {
-      reviewCode = '';
-      room.editor = false;
-    }
-    if (!response.ok) throw new Error(result.error || 'Could not save.');
-    if (data.action !== 'read') room.receipt = verifySave(data, result);
-    for (const s of pilot.scenes) s.riffs = result.rows.filter(r=>r.scene===s.id);
-    Object.assign(room,{checkFailed:false,pending:result.pending,sync:result.sync,stale:false,revision:result.revision,name:result.name,editor:result.editor});
-    if (isPrivate && typeof privateRoom !== 'undefined') {
-      privateRoom.seq = Number(result.revision) || privateRoom.seq;
-      privateRoom.pendingGitSync = typeof result.pending === 'number' ? result.pending : 0;
-      if (typeof renderUserBar === 'function') renderUserBar();
+    let changed;
+    if (isPrivate) {
+      if (privateRoom.busy) throw new Error('Wait for the previous save to finish.');
+      if (data.action === 'read') {
+        hydratePrivateSnapshot(await fetchPrivateSnapshot());
+      } else {
+        const eventSeq = privateRoom.seq + 1;
+        const snapshot = await postPrivateAction({...data, action:'pilot.'+data.action});
+        changed = snapshot.changed_id;
+        room.receipt = verifySave(data, {rows:snapshot.state.pilotRiffs, revision:String(snapshot.seq), changed}, eventSeq);
+      }
+    } else {
+      const response = await fetch('/api/pilot',{method:'POST',
+        headers:{'Content-Type':'application/json',...(hosted ? (reviewCode ? {'X-Pilot-Review':reviewCode} : {}) : {Authorization:key?'Bearer '+key:''})},
+        body:JSON.stringify({...data,writer:room.writer,writerView:room.writerView,revision:room.revision}),signal:AbortSignal.timeout(20000)});
+      if (response.status === 401) {
+        room.revision = '';
+        room.editor = false;
+      }
+      if (hosted && response.status === 403) {
+        reviewCode = '';
+        room.editor = false;
+      }
+      const result = await response.json().catch(()=>null);
+      if (!response.ok || !result) throw new Error(result?.error || 'Could not reach the room.');
+      if (data.action !== 'read') room.receipt = verifySave(data, result);
+      for (const s of pilot.scenes) s.riffs = result.rows.filter(r=>r.scene===s.id);
+      Object.assign(room,{checkFailed:false,pending:result.pending,sync:result.sync,stale:false,revision:result.revision,name:result.name,editor:result.editor});
+      changed = result.changed;
     }
     if (data.action !== 'read') {
       if (data.action==='submit') keepDraft(sceneDrafts, data.scene, null);
       if (data.id) keepDraft(reviewDrafts, data.id, null);
-      room.focus = result.changed;
+      room.focus = changed;
       room.panel = '';
-      toast(data.action==='incorporate' ? 'Added to the Pilot sheet.' :
+      toast(data.action==='incorporate' ? (isPrivate ? 'Added to the Pilot draft.' : 'Added to the Pilot sheet.') :
           data.action==='submit' ? 'Submitted for review.' : 'Review saved.');
     }
   } catch (error) {
